@@ -1,0 +1,7 @@
+node_modules/
+src-tauri/target/
+credential/
+client_secret_*.json
+*.log
+.DS_Store
+Thumbs.db

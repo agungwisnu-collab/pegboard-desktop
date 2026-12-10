@@ -1,0 +1,13 @@
+{
+  "name": "pegboard-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Retro Pegboard Desktop - Interactive Pegboard MVP",
+  "scripts": {
+    "tauri": "tauri",
+    "build": "powershell -NoProfile -Command \"$env:TAURI_SIGNING_PRIVATE_KEY=(Get-Content (Join-Path $env:USERPROFILE '.tauri\\pegboard-desktop.key') -Raw).Trim(); $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD=''; npx tauri build\""
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0"
+  }
+}

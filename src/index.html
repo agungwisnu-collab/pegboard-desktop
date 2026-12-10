@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pegboard Desktop</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main id="viewport">
+    <section id="board" aria-label="Retro Pegboard">
+      <div id="board-surface" aria-hidden="true"></div>
+      <div id="grid-overlay" aria-hidden="true"></div>
+      <div id="drop-preview" aria-hidden="true"></div>
+      <div id="scene-layer"></div>
+    </section>
+
+    <!-- Opsi 1 — Mini Brass Pill permanen di pojok kanan bawah (Alat + Trash Bin) -->
+    <nav id="corner-brass-pill" class="corner-brass-pill" aria-label="Kontrol Cepat Pegboard">
+      <button id="btn-corner-tools" type="button" class="corner-pill-btn corner-pill-btn--tools" title="Buka Kotak Alat">
+        <span class="corner-pill-plus" aria-hidden="true">+</span>
+        <span>Alat</span>
+      </button>
+      <button id="btn-settings" type="button" class="corner-pill-btn corner-pill-btn--icon" title="Pengaturan Pegboard">
+        <svg class="corner-gear-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span id="settings-update-dot" class="settings-update-dot hidden" aria-hidden="true"></span>
+      </button>
+      <button id="btn-corner-trash" type="button" class="corner-pill-btn corner-pill-btn--trash" title="Buka Trash Bin">
+        <svg class="corner-trash-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6h18"/>
+          <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/>
+          <path d="M6 6l1 14a1.5 1.5 0 0 0 1.5 1.4h7A1.5 1.5 0 0 0 17 20l1-14"/>
+          <line x1="10" y1="10.5" x2="10" y2="16.5"/>
+          <line x1="14" y1="10.5" x2="14" y2="16.5"/>
+        </svg>
+        <span id="corner-trash-badge" class="corner-trash-badge hidden">0</span>
+      </button>
+    </nav>
+
+    <!-- Popover Menu dari Kotak Alat (Supply Caddy) di atas rak -->
+    <aside id="caddy-popover" class="caddy-popover hidden" aria-label="Menu Kotak Alat Pegboard">
+      <div class="caddy-popover-header">
+        <span>Kotak Alat</span>
+        <span id="status-badge" class="status-badge" aria-live="polite">Tersimpan</span>
+      </div>
+      <div class="caddy-menu-list">
+        <div class="caddy-section-label">Writable &amp; Interactive</div>
+        <button id="btn-add-note" class="caddy-menu-btn" type="button">
+          <span class="caddy-menu-badge" style="background: rgba(236, 192, 82, 0.28); border-color: #c99d2e;">📝</span>
+          <span>Sticky Note</span>
+        </button>
+        <button id="btn-add-whiteboard" class="caddy-menu-btn" type="button">
+          <span class="caddy-menu-badge" style="background: rgba(250, 244, 230, 0.9); border-color: var(--wood-trim);">☑</span>
+          <span>Whiteboard To-Do</span>
+        </button>
+        <button id="btn-add-journal" class="caddy-menu-btn" type="button">
+          <span class="caddy-menu-badge" style="background: rgba(124, 53, 53, 0.18); border-color: #7c3535;">📖</span>
+          <span>Buku Jurnal</span>
+        </button>
+        <button id="btn-add-calendar" class="caddy-menu-btn" type="button">
+          <span class="caddy-menu-badge" style="background: rgba(184, 93, 64, 0.18); border-color: #b85d40;">📅</span>
+          <span>Kalender &amp; Meet</span>
+        </button>
+        <button id="btn-add-player" class="caddy-menu-btn" type="button">
+          <span class="caddy-menu-badge" style="background: rgba(201, 106, 75, 0.2); border-color: #a84f33;">💿</span>
+          <span>Audio Player (Vinyl)</span>
+        </button>
+        <button id="btn-add-clock" class="caddy-menu-btn" type="button">
+          <span class="caddy-menu-badge" style="background: rgba(184, 134, 64, 0.22); border-color: #8c6239;">⏰</span>
+          <span>Flip Clock &amp; Reminder</span>
+        </button>
+        <button id="btn-add-dock" class="caddy-menu-btn" type="button">
+          <span class="caddy-menu-badge" style="background: rgba(90, 66, 46, 0.18); border-color: #5a422e;">⌨</span>
+          <span>App Dock (Keycap)</span>
+        </button>
+        <button id="btn-add-vault" class="caddy-menu-btn" type="button">
+          <span class="caddy-menu-badge" style="background: rgba(56, 51, 46, 0.18); border-color: #38332e;">🔐</span>
+          <span>Mini Password Vault</span>
+        </button>
+
+        <div class="caddy-menu-divider"></div>
+        <div class="caddy-section-label">Dekorasi &amp; Struktur</div>
+        <button id="btn-open-decor-gallery" class="caddy-menu-btn" type="button">
+          <span class="caddy-menu-badge" style="background: rgba(111, 148, 102, 0.22); border-color: #5b8252;">🪴</span>
+          <span>Galeri Tanaman &amp; Dekor</span>
+        </button>
+        <button id="btn-add-polaroid" class="caddy-menu-btn" type="button">
+          <span class="caddy-menu-badge" style="background: rgba(235, 134, 130, 0.2); border-color: #c46a65;">📷</span>
+          <span>Bingkai Foto Polaroid</span>
+        </button>
+        <button id="btn-add-shelf" class="caddy-menu-btn" type="button">
+          <span class="caddy-menu-badge" style="background: rgba(168, 116, 61, 0.22); border-color: #8c5c2b;">🪵</span>
+          <span>Papan Rak Kayu</span>
+        </button>
+        <button id="btn-add-string" class="caddy-menu-btn" type="button">
+          <span class="caddy-menu-badge" style="background: rgba(176, 142, 99, 0.25); border-color: #8f6c42;">〰</span>
+          <span>Tali Rami</span>
+        </button>
+
+        <button id="btn-pin-wallpaper" class="caddy-menu-btn caddy-menu-btn--done hidden" type="button">
+          <span class="caddy-menu-badge" style="background: rgba(111, 148, 102, 0.25); border-color: #5b8252;">✓</span>
+          <span>Selesai Edit</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Centered Settings Modal (dipisah antara tab Ukuran & Tata Letak dan tab Tema) -->
+    <div id="settings-panel" class="modal-backdrop settings-backdrop hidden" role="dialog" aria-modal="true" aria-label="Pengaturan Pegboard">
+      <div class="modal-card settings-modal-card">
+        <header class="modal-header settings-header">
+          <div class="settings-header-title">
+            <h2>Pengaturan Pegboard</h2>
+            <div class="settings-tabs" role="tablist" aria-label="Kategori Pengaturan">
+              <button type="button" class="settings-tab-btn active" data-settings-tab="size" role="tab" aria-selected="true">📐 Ukuran &amp; Grid</button>
+              <button type="button" class="settings-tab-btn" data-settings-tab="theme" role="tab" aria-selected="false">🎨 Tema Pegboard</button>
+              <button type="button" class="settings-tab-btn" data-settings-tab="update" role="tab" aria-selected="false">⚙️ Sistem &amp; Update</button>
+            </div>
+          </div>
+          <button id="settings-close" type="button" class="icon-btn" aria-label="Tutup pengaturan">×</button>
+        </header>
+
+        <div class="settings-body">
+          <!-- TAB 1: UKURAN & TATA LETAK -->
+          <div id="settings-tab-size" class="settings-tab-pane">
+            <div class="settings-grid-2col">
+              <div class="setting-group">
+                <div class="setting-row-head">
+                  <span class="field-label">Slot Pegboard</span>
+                  <span id="grid-summary" class="setting-value">48 × 27 (1296 slot)</span>
+                </div>
+                <div class="preset-chips" id="grid-presets">
+                  <button type="button" class="chip-btn" data-cols="48" data-rows="27">48×27</button>
+                  <button type="button" class="chip-btn" data-cols="56" data-rows="32">56×32</button>
+                  <button type="button" class="chip-btn" data-cols="64" data-rows="36">64×36</button>
+                  <button type="button" class="chip-btn" data-cols="72" data-rows="40">72×40</button>
+                </div>
+                <div class="grid-inputs">
+                  <label class="mini-field">
+                    <span>Kolom (Terkunci)</span>
+                    <select id="input-cols">
+                      <option value="48">48</option>
+                      <option value="56">56</option>
+                      <option value="64">64</option>
+                      <option value="72">72</option>
+                    </select>
+                  </label>
+                  <span class="grid-x">×</span>
+                  <label class="mini-field">
+                    <span>Baris (Custom)</span>
+                    <input id="input-rows" type="number" min="27" max="48" step="1" value="27" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="setting-group">
+                <div class="setting-row-head">
+                  <label class="field-label" for="input-board-margin">Jarak Tepi Pegboard</label>
+                  <span id="board-margin-value" class="setting-value">24 px</span>
+                </div>
+                <input id="input-board-margin" class="range-slider" type="range" min="0" max="100" step="4" value="24" />
+                <div class="preset-chips" id="board-margin-presets">
+                  <button type="button" class="chip-btn" data-margin="0">Penuh (0)</button>
+                  <button type="button" class="chip-btn" data-margin="24">Tipis (24)</button>
+                  <button type="button" class="chip-btn" data-margin="48">Sedang (48)</button>
+                  <button type="button" class="chip-btn" data-margin="72">Lebar (72)</button>
+                </div>
+              </div>
+
+              <div class="setting-group">
+                <div class="setting-row-head">
+                  <span class="field-label">Ukuran Whiteboard To-Do</span>
+                  <span id="wb-size-summary" class="setting-value">7 × 9 sel</span>
+                </div>
+                <div class="preset-chips" id="wb-size-presets">
+                  <button type="button" class="chip-btn" data-w="5" data-h="7">Ringkas (5×7)</button>
+                  <button type="button" class="chip-btn" data-w="7" data-h="9">Sedang (7×9)</button>
+                  <button type="button" class="chip-btn" data-w="9" data-h="11">Besar (9×11)</button>
+                </div>
+                <div class="grid-inputs">
+                  <label class="mini-field">
+                    <span>Lebar (sel)</span>
+                    <input id="input-wb-w" type="number" min="4" max="18" step="1" value="7" />
+                  </label>
+                  <span class="grid-x">×</span>
+                  <label class="mini-field">
+                    <span>Tinggi (sel)</span>
+                    <input id="input-wb-h" type="number" min="5" max="18" step="1" value="9" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="setting-group">
+                <div class="setting-row-head">
+                  <label class="field-label" for="input-note-size">Ukuran Notes (Seragam)</label>
+                  <span id="note-size-value" class="setting-value">3.0 sel</span>
+                </div>
+                <input id="input-note-size" class="range-slider" type="range" min="1.5" max="6.0" step="0.5" value="3.0" />
+                <div class="preset-chips" id="note-size-presets">
+                  <button type="button" class="chip-btn" data-size="2">Kecil (2)</button>
+                  <button type="button" class="chip-btn" data-size="3">Sedang (3)</button>
+                  <button type="button" class="chip-btn" data-size="4">Besar (4)</button>
+                  <button type="button" class="chip-btn" data-size="5">Ekstra (5)</button>
+                </div>
+              </div>
+
+              <div class="setting-group">
+                <div class="setting-row-head">
+                  <span class="field-label">Tinggi Buku Jurnal</span>
+                  <label class="setting-toggle">
+                    <input id="input-journal-random" type="checkbox" checked />
+                    <span>Acak</span>
+                  </label>
+                </div>
+
+                <div id="journal-random-controls" class="journal-height-controls">
+                  <div class="setting-subrow">
+                    <span>Minimal</span>
+                    <span id="journal-min-h-value" class="setting-value">46 px</span>
+                  </div>
+                  <input id="input-journal-min-h" class="range-slider" type="range" min="36" max="120" step="2" value="46" />
+                  <div class="setting-subrow">
+                    <span>Maksimal</span>
+                    <span id="journal-max-h-value" class="setting-value">88 px</span>
+                  </div>
+                  <input id="input-journal-max-h" class="range-slider" type="range" min="40" max="140" step="2" value="88" />
+                </div>
+
+                <div id="journal-uniform-controls" class="journal-height-controls hidden">
+                  <div class="setting-subrow">
+                    <span>Tinggi Seragam</span>
+                    <span id="journal-uniform-h-value" class="setting-value">68 px</span>
+                  </div>
+                  <input id="input-journal-uniform-h" class="range-slider" type="range" min="36" max="140" step="2" value="68" />
+                  <div class="preset-chips" id="journal-uniform-presets">
+                    <button type="button" class="chip-btn" data-jh="52">Pendek (52)</button>
+                    <button type="button" class="chip-btn" data-jh="68">Sedang (68)</button>
+                    <button type="button" class="chip-btn" data-jh="88">Tinggi (88)</button>
+                    <button type="button" class="chip-btn" data-jh="110">Ekstra (110)</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting-group">
+                <div class="setting-row-head">
+                  <span class="field-label">Google Calendar &amp; Meet</span>
+                  <span id="google-status-text" class="setting-value">Belum terhubung</span>
+                </div>
+                <p class="setting-hint">Hubungkan akun Google untuk menampilkan agenda &amp; tombol Meet langsung di widget Kalender.</p>
+                <div class="preset-chips">
+                  <button id="btn-google-connect" type="button" class="btn-primary btn-sm">Hubungkan Google</button>
+                  <button id="btn-google-sync" type="button" class="btn-secondary btn-sm hidden">↻ Sync</button>
+                  <button id="btn-google-disconnect" type="button" class="btn-danger-sm hidden">Putuskan</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: TEMA PEGBOARD -->
+          <div id="settings-tab-theme" class="settings-tab-pane hidden">
+            <div class="setting-group setting-group--theme">
+              <div class="setting-row-head">
+                <span class="field-label">Pilih Tema Pegboard</span>
+                <span id="theme-name-value" class="setting-value">Warm Retro</span>
+              </div>
+              <p class="setting-hint">Mengubah papan, pola lubang, widget, vault, buku jurnal, keycap, dan seluruh pop-up secara langsung.</p>
+              <div class="theme-picker-grid theme-picker-grid--lg" id="theme-picker-grid">
+                <button type="button" class="theme-card active" data-theme-id="retro">
+                  <span class="theme-card-preview theme-preview--retro" aria-hidden="true"></span>
+                  <span class="theme-card-title-row">
+                    <span class="theme-card-name">Warm Retro</span>
+                    <span class="theme-active-badge">Aktif</span>
+                  </span>
+                  <span class="theme-card-desc">Papan oak krem klasik, kayu walnut, terracotta &amp; sage.</span>
+                </button>
+                <button type="button" class="theme-card" data-theme-id="pastel">
+                  <span class="theme-card-preview theme-preview--pastel" aria-hidden="true"></span>
+                  <span class="theme-card-title-row">
+                    <span class="theme-card-name">Pastel Kawaii</span>
+                    <span class="theme-active-badge">Aktif</span>
+                  </span>
+                  <span class="theme-card-desc">Blush pink, lubang bintang &amp; hati, vinyl lavender &amp; mint.</span>
+                </button>
+                <button type="button" class="theme-card" data-theme-id="zen">
+                  <span class="theme-card-preview theme-preview--zen" aria-hidden="true"></span>
+                  <span class="theme-card-title-row">
+                    <span class="theme-card-name">Zen Hinoki</span>
+                    <span class="theme-active-badge">Aktif</span>
+                  </span>
+                  <span class="theme-card-desc">Serat kayu hinoki vertikal, papan matcha &amp; bambu natural.</span>
+                </button>
+                <button type="button" class="theme-card" data-theme-id="clay">
+                  <span class="theme-card-preview theme-preview--clay" aria-hidden="true"></span>
+                  <span class="theme-card-title-row">
+                    <span class="theme-card-name">3D Clay</span>
+                    <span class="theme-active-badge">Aktif</span>
+                  </span>
+                  <span class="theme-card-desc">Biru langit matte, bingkai puffy 3D coral, butter &amp; sky-blue.</span>
+                </button>
+                <button type="button" class="theme-card" data-theme-id="sketch">
+                  <span class="theme-card-preview theme-preview--sketch" aria-hidden="true"></span>
+                  <span class="theme-card-title-row">
+                    <span class="theme-card-name">Sketchbook</span>
+                    <span class="theme-active-badge">Aktif</span>
+                  </span>
+                  <span class="theme-card-desc">Kertas vintage, washi tape, outline tinta &amp; paper cutout.</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: SISTEM & ONE-CLICK AUTO-UPDATE -->
+          <div id="settings-tab-update" class="settings-tab-pane hidden">
+            <div class="setting-group autostart-card">
+              <div class="autostart-row">
+                <div>
+                  <span class="field-label">Mulai Otomatis (Windows Startup)</span>
+                  <p class="setting-hint" style="margin: 2px 0 0;">Jalankan Pegboard Desktop otomatis sebagai wallpaper setiap kali Windows menyala.</p>
+                </div>
+                <label class="toggle-switch" title="Aktifkan/nonaktifkan Autostart saat Windows menyala">
+                  <input id="input-autostart" type="checkbox" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="setting-group alert-style-card" style="margin-top: 12px;">
+              <div class="setting-row-head">
+                <span class="field-label">Gaya Pop-Up Notifikasi (Always-On-Top)</span>
+                <button id="btn-test-alert-style" type="button" class="btn-secondary btn-xs">🔔 Tes</button>
+              </div>
+              <p class="setting-hint" style="margin: 2px 0 8px;">Pilih gaya tampilan notifikasi alarm, timer, dan pengingat yang muncul di atas semua jendela.</p>
+              <div class="alert-style-grid" id="alert-style-picker">
+                <button type="button" class="alert-style-btn active" data-alert-style="notch">
+                  <span class="alert-style-thumb alert-style-thumb--notch" aria-hidden="true"></span>
+                  <span class="alert-style-name">Top-Center Dynamic Notch</span>
+                  <span class="alert-style-sub">Menempel rapi di tepi atas tengah layar</span>
+                </button>
+                <button type="button" class="alert-style-btn" data-alert-style="pill">
+                  <span class="alert-style-thumb alert-style-thumb--pill" aria-hidden="true"></span>
+                  <span class="alert-style-name">Floating Dynamic Island Pill</span>
+                  <span class="alert-style-sub">Kapsul melayang ringan di tengah atas</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="setting-group update-card" style="margin-top: 12px;">
+              <div class="update-version-row">
+                <div>
+                  <span class="field-label">Pembaruan Aplikasi</span>
+                  <div class="update-cur-ver">Versi terpasang: <strong id="update-cur-ver">v0.1.0</strong></div>
+                </div>
+                <span id="update-status-pill" class="update-status-pill">Siap dicek</span>
+              </div>
+
+              <p id="update-status-desc" class="setting-hint">
+                Klik "Cek Pembaruan" untuk memeriksa rilis terbaru tim di GitHub Releases. Data catatan, brankas, dan kalender tetap aman saat update.
+              </p>
+
+              <div id="update-notes-box" class="update-notes hidden">
+                <div class="update-notes-title">Catatan Rilis <span id="update-new-ver"></span></div>
+                <pre id="update-notes-body" class="update-notes-body"></pre>
+              </div>
+
+              <div id="update-progress-wrap" class="update-progress-wrap hidden">
+                <div class="update-progress-head">
+                  <span id="update-progress-label">Mengunduh pembaruan...</span>
+                  <span id="update-progress-pct">0%</span>
+                </div>
+                <div class="update-progress-track">
+                  <div id="update-progress-fill" class="update-progress-fill" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="update-actions">
+                <button id="btn-check-update" type="button" class="btn-secondary">🔍 Cek Pembaruan</button>
+                <button id="btn-install-update" type="button" class="btn-primary hidden">⬇️ Update Sekarang</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <form id="item-form" class="modal-card">
+      <header class="modal-header">
+        <h2 id="modal-title">Tambah Kartu</h2>
+        <div class="modal-header-right">
+          <div id="note-header-colors" class="color-swatches color-swatches--mini hidden" role="radiogroup" aria-label="Pilih warna note">
+            <button type="button" class="swatch swatch--mini swatch--mustard" data-color="mustard" title="Mustard" aria-label="Mustard"></button>
+            <button type="button" class="swatch swatch--mini swatch--sage" data-color="sage" title="Sage" aria-label="Sage"></button>
+            <button type="button" class="swatch swatch--mini swatch--terracotta" data-color="terracotta" title="Terracotta" aria-label="Terracotta"></button>
+            <button type="button" class="swatch swatch--mini swatch--cream" data-color="cream" title="Cream" aria-label="Cream"></button>
+          </div>
+          <button id="modal-close" type="button" class="icon-btn" aria-label="Tutup">×</button>
+        </div>
+      </header>
+
+      <div class="modal-body">
+        <label id="item-text-label" class="field-label" for="item-text">Isi</label>
+        <textarea id="item-text" rows="3" maxlength="240" placeholder="Tulis sesuatu..."></textarea>
+
+        <div id="task-due-group" class="task-due-group hidden">
+          <label class="field-label" for="task-due-input">Reminder Tanggal &amp; Waktu (Opsional)</label>
+          <div class="task-due-row">
+            <input id="task-due-input" class="text-input text-input--sm" type="datetime-local" />
+            <button id="task-due-clear" type="button" class="btn-secondary btn-sm" title="Hapus reminder">Hapus</button>
+          </div>
+        </div>
+
+        <div id="note-editor-wrap" class="note-editor-wrap hidden">
+          <div id="note-toolbar" class="note-toolbar" role="toolbar" aria-label="Format teks catatan">
+            <button type="button" class="note-fmt-btn" data-cmd="bold" title="Tebal (Ctrl+B)"><b>B</b></button>
+            <button type="button" class="note-fmt-btn" data-cmd="italic" title="Miring (Ctrl+I)"><i>I</i></button>
+            <button type="button" class="note-fmt-btn" data-cmd="underline" title="Garis bawah (Ctrl+U)"><u>U</u></button>
+            <button type="button" class="note-fmt-btn" data-cmd="strikeThrough" title="Coret"><s>S</s></button>
+            <span class="note-toolbar-sep" aria-hidden="true"></span>
+            <button type="button" class="note-fmt-btn" data-cmd="insertUnorderedList" title="Daftar bullet">• List</button>
+            <button type="button" class="note-fmt-btn" data-cmd="insertOrderedList" title="Daftar angka">1. List</button>
+          </div>
+          <div id="note-editor" class="note-editor" contenteditable="true" data-placeholder="Tulis catatan di sini..."></div>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <span id="modal-meta-timestamps" class="modal-meta-timestamps hidden"></span>
+        <div class="modal-footer-actions">
+          <button id="modal-cancel" type="button" class="btn-secondary">Batal</button>
+          <button id="modal-submit" type="submit" class="btn-primary">Simpan</button>
+        </div>
+      </footer>
+    </form>
+  </div>
+
+  <!-- Modal Trash Bin -->
+  <div id="trash-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="trash-title">
+    <div class="modal-card modal-card--trash">
+      <header class="modal-header">
+        <div class="trash-header-left">
+          <h2 id="trash-title">Trash Bin</h2>
+          <span id="trash-count-pill" class="wb-counter">0 item</span>
+        </div>
+        <div class="trash-header-right">
+          <button id="trash-empty-all" type="button" class="btn-danger-sm">Kosongkan</button>
+          <button id="trash-close" type="button" class="icon-btn" aria-label="Tutup Trash Bin">×</button>
+        </div>
+      </header>
+      <div id="trash-list" class="trash-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal Buat Buku Jurnal Baru -->
+  <div id="journal-create-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="journal-create-title">
+    <form id="journal-create-form" class="modal-card">
+      <header class="modal-header">
+        <h2 id="journal-create-title">Buat Buku Jurnal Baru</h2>
+        <button id="journal-create-close" type="button" class="icon-btn" aria-label="Tutup">×</button>
+      </header>
+      <div class="modal-body">
+        <div>
+          <label class="field-label" for="journal-create-name">Judul Buku Jurnal</label>
+          <input id="journal-create-name" class="text-input" type="text" maxlength="60" placeholder="Contoh: Jurnal Harian, Ide Proyek..." required />
+        </div>
+        <div>
+          <span class="field-label">Warna Sampul Buku</span>
+          <div class="color-swatches" id="journal-create-colors">
+            <button type="button" class="swatch swatch--burgundy" data-jcolor="burgundy" aria-label="Burgundy"></button>
+            <button type="button" class="swatch swatch--forest" data-jcolor="forest" aria-label="Forest"></button>
+            <button type="button" class="swatch swatch--navy" data-jcolor="navy" aria-label="Navy"></button>
+            <button type="button" class="swatch swatch--ochre" data-jcolor="ochre" aria-label="Ochre"></button>
+            <button type="button" class="swatch swatch--terracotta" data-jcolor="terracotta" aria-label="Terracotta"></button>
+            <button type="button" class="swatch swatch--charcoal" data-jcolor="charcoal" aria-label="Charcoal"></button>
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="journal-create-password">Password Rahasia (Opsional)</label>
+          <input id="journal-create-password" class="text-input" type="password" maxlength="64" placeholder="Kosongkan jika tidak perlu dikunci" />
+        </div>
+      </div>
+      <footer class="modal-footer">
+        <button id="journal-create-cancel" type="button" class="btn-secondary">Batal</button>
+        <button type="submit" class="btn-primary">Buat Buku</button>
+      </footer>
+    </form>
+  </div>
+
+  <!-- Modal Kunci Password Buku Jurnal -->
+  <div id="journal-lock-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="journal-lock-title">
+    <form id="journal-lock-form" class="modal-card modal-card--sm">
+      <header class="modal-header">
+        <h2 id="journal-lock-title">🔒 Jurnal Terkunci</h2>
+        <button id="journal-lock-close" type="button" class="icon-btn" aria-label="Tutup">×</button>
+      </header>
+      <div class="modal-body">
+        <p id="journal-lock-desc" class="lock-desc">Masukkan password untuk membuka jurnal ini.</p>
+        <input id="journal-lock-input" class="text-input" type="password" placeholder="Masukkan password..." required />
+        <p id="journal-lock-error" class="lock-error hidden">Password salah, silakan coba lagi.</p>
+      </div>
+      <footer class="modal-footer">
+        <button id="journal-lock-cancel" type="button" class="btn-secondary">Batal</button>
+        <button type="submit" class="btn-primary">Buka Jurnal</button>
+      </footer>
+    </form>
+  </div>
+
+  <!-- Modal Buku Jurnal (Open Hardcover 2-Halaman dengan Animasi Membalik Halaman) -->
+  <div id="journal-reader-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="journal-reader-title">
+    <div id="book-modal" class="book-modal" data-color="burgundy">
+      <header class="book-topbar">
+        <div class="journal-reader-title-wrap">
+          <span id="journal-reader-lock-badge" class="journal-lock-pill hidden" title="Jurnal ini dilindungi password">🔒</span>
+          <input id="journal-reader-title" class="journal-title-input" type="text" maxlength="60" aria-label="Judul buku jurnal" />
+        </div>
+        <div class="journal-reader-controls">
+          <div class="color-swatches color-swatches--sm" id="journal-reader-colors" aria-label="Ganti warna sampul">
+            <button type="button" class="swatch swatch--burgundy" data-jcolor="burgundy" title="Burgundy"></button>
+            <button type="button" class="swatch swatch--forest" data-jcolor="forest" title="Forest"></button>
+            <button type="button" class="swatch swatch--navy" data-jcolor="navy" title="Navy"></button>
+            <button type="button" class="swatch swatch--ochre" data-jcolor="ochre" title="Ochre"></button>
+            <button type="button" class="swatch swatch--terracotta" data-jcolor="terracotta" title="Terracotta"></button>
+            <button type="button" class="swatch swatch--charcoal" data-jcolor="charcoal" title="Charcoal"></button>
+          </div>
+          <button id="journal-add-page" type="button" class="btn-primary btn-sm">+ Halaman</button>
+          <button id="journal-btn-password" type="button" class="btn-secondary btn-sm" title="Atur atau hapus password">🔒 Kunci</button>
+          <button id="journal-btn-delete" type="button" class="btn-danger-sm" title="Pindahkan buku ke Trash Bin">Hapus</button>
+          <button id="journal-reader-close" type="button" class="icon-btn" aria-label="Tutup buku">×</button>
+        </div>
+      </header>
+
+      <div id="journal-pw-bar" class="journal-pw-bar hidden">
+        <input id="journal-pw-new" class="text-input text-input--sm" type="password" placeholder="Password baru (kosongkan untuk hapus kunci)" />
+        <button id="journal-pw-save" type="button" class="btn-primary btn-sm">Simpan</button>
+        <button id="journal-pw-cancel" type="button" class="btn-secondary btn-sm">Batal</button>
+      </div>
+
+      <!-- Hardcover Open Book Spread -->
+      <div class="book-cover">
+        <div class="book-pages-stack">
+          <div class="book-spread" id="book-spread">
+            <!-- Halaman Kiri -->
+            <section class="book-page book-page--left" id="book-page-left">
+              <div class="book-page-head">
+                <input id="page-left-title" class="book-page-title" type="text" maxlength="80" placeholder="Judul halaman..." />
+                <button id="page-left-del" type="button" class="book-page-del" title="Hapus halaman ini">×</button>
+              </div>
+              <textarea id="page-left-content" class="book-page-textarea" placeholder="Mulai menulis di halaman ini..."></textarea>
+              <footer class="book-page-foot">
+                <button id="book-prev-btn" type="button" class="book-turn-btn" title="Balik ke halaman sebelumnya">◀ Sebelumnya</button>
+                <span id="page-left-num" class="book-page-num">Hal. 1</span>
+              </footer>
+            </section>
+
+            <!-- Lipatan tengah buku (Gutter) -->
+            <div class="book-gutter" aria-hidden="true"></div>
+
+            <!-- Halaman Kanan -->
+            <section class="book-page book-page--right" id="book-page-right">
+              <div id="page-right-editor" class="book-page-inner">
+                <div class="book-page-head">
+                  <input id="page-right-title" class="book-page-title" type="text" maxlength="80" placeholder="Judul halaman..." />
+                  <button id="page-right-del" type="button" class="book-page-del" title="Hapus halaman ini">×</button>
+                </div>
+                <textarea id="page-right-content" class="book-page-textarea" placeholder="Lanjutkan menulis di halaman ini..."></textarea>
+              </div>
+              <div id="page-right-blank" class="book-page-blank hidden">
+                <p>Akhir buku</p>
+                <button id="page-right-add-btn" type="button" class="btn-primary btn-sm">+ Tambah Halaman Baru</button>
+              </div>
+              <footer class="book-page-foot">
+                <span id="page-right-num" class="book-page-num">Hal. 2</span>
+                <button id="book-next-btn" type="button" class="book-turn-btn" title="Balik ke halaman berikutnya">Berikutnya ▶</button>
+              </footer>
+            </section>
+
+            <!-- Lembar 3D 2-sisi untuk animasi membalik halaman realistis -->
+            <div id="book-flip-sheet" class="book-flip-sheet" aria-hidden="true">
+              <div class="book-flip-face book-flip-front">
+                <div class="book-flip-head" id="flip-front-title"></div>
+                <div class="book-flip-body" id="flip-front-content"></div>
+                <div class="book-flip-foot" id="flip-front-num"></div>
+              </div>
+              <div class="book-flip-face book-flip-back">
+                <div class="book-flip-head" id="flip-back-title"></div>
+                <div class="book-flip-body" id="flip-back-content"></div>
+                <div class="book-flip-foot" id="flip-back-num"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="book-bottom-meta">
+        <span id="journal-pages-count">1 Halaman</span>
+        <span id="journal-word-count">0 kata</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Modal Tambah / Edit Shortcut App Dock -->
+  <div id="dock-shortcut-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dock-sc-title">
+    <form id="dock-sc-form" class="modal-card">
+      <header class="modal-header">
+        <h2 id="dock-sc-title">Tambah Shortcut App Dock</h2>
+        <button id="dock-sc-close" type="button" class="icon-btn" aria-label="Tutup">×</button>
+      </header>
+      <div class="modal-body">
+        <div class="dock-app-search-wrap">
+          <label class="field-label" for="dock-sc-search">Cari Aplikasi Terinstal (Otomatis isi Path &amp; Ikon)</label>
+          <input id="dock-sc-search" class="text-input" type="text" autocomplete="off" placeholder="Ketik nama aplikasi: Chrome, VS Code, Spotify, Word..." />
+          <div id="dock-sc-results" class="dock-app-results hidden" role="listbox"></div>
+        </div>
+        <div>
+          <label class="field-label" for="dock-sc-label">Nama Shortcut</label>
+          <input id="dock-sc-label" class="text-input" type="text" maxlength="40" placeholder="Contoh: VS Code, Folder Kerja, GitHub..." required />
+        </div>
+        <div>
+          <label class="field-label" for="dock-sc-target">Path Aplikasi / Folder / URL</label>
+          <input id="dock-sc-target" class="text-input" type="text" maxlength="500" placeholder="Contoh: https://github.com atau C:\Users\...\app.exe" required />
+        </div>
+        <div>
+          <label class="field-label" for="dock-sc-icon">Pilih Ikon Aplikasi</label>
+          <div id="dock-sc-appicon-preview" class="dock-appicon-preview hidden">
+            <img id="dock-sc-appicon-img" src="" alt="" />
+            <span>Ikon asli aplikasi dipakai</span>
+            <button id="dock-sc-appicon-clear" type="button" class="btn-secondary btn-xs">Ganti Ikon</button>
+          </div>
+          <div id="dock-icon-grid" class="dock-icon-grid"></div>
+          <input id="dock-sc-icon" class="text-input text-input--sm" type="text" maxlength="20" value="vscode" placeholder="Atau ketik emoji / 1–2 huruf kustom..." />
+        </div>
+        <div>
+          <span class="field-label">Warna Keycap</span>
+          <div class="color-swatches" id="dock-sc-colors">
+            <button type="button" class="swatch swatch--cream" data-kcolor="cream" title="Cream"></button>
+            <button type="button" class="swatch swatch--sage" data-kcolor="sage" title="Sage"></button>
+            <button type="button" class="swatch swatch--terracotta" data-kcolor="terracotta" title="Terracotta"></button>
+            <button type="button" class="swatch swatch--mustard" data-kcolor="mustard" title="Mustard"></button>
+            <button type="button" class="swatch swatch--tan" data-kcolor="tan" title="Tan Kayu"></button>
+            <button type="button" class="swatch swatch--charcoal" data-kcolor="charcoal" title="Charcoal"></button>
+          </div>
+        </div>
+      </div>
+      <footer class="modal-footer">
+        <button id="dock-sc-delete" type="button" class="btn-danger-sm hidden">Hapus</button>
+        <div class="modal-footer-actions">
+          <button id="dock-sc-cancel" type="button" class="btn-secondary">Batal</button>
+          <button type="submit" class="btn-primary">Simpan</button>
+        </div>
+      </footer>
+    </form>
+  </div>
+
+  <!-- Modal Mini Password Vault (AES-256-GCM) -->
+  <div id="vault-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="vault-modal-title">
+    <div class="modal-card modal-card--vault">
+      <header class="modal-header">
+        <h2 id="vault-modal-title">🔒 Brankas Akun</h2>
+        <div class="modal-header-right">
+          <button id="vault-btn-add" type="button" class="btn-primary btn-sm hidden">+ Akun</button>
+          <button id="vault-btn-lock" type="button" class="btn-secondary btn-sm hidden">Kunci</button>
+          <button id="vault-close" type="button" class="icon-btn" aria-label="Tutup Brankas">×</button>
+        </div>
+      </header>
+
+      <!-- Form Setup / Unlock Master Password -->
+      <form id="vault-auth-form" class="modal-body">
+        <p id="vault-auth-desc" class="lock-desc">Masukkan Master Password untuk membuka brankas terenkripsi.</p>
+        <input id="vault-master-input" class="text-input" type="password" placeholder="Master Password (min. 4 karakter)..." required />
+        <p id="vault-auth-error" class="lock-error hidden"></p>
+        <div class="modal-footer-actions">
+          <button id="vault-auth-submit" type="submit" class="btn-primary">Buka Brankas</button>
+        </div>
+      </form>
+
+      <!-- Isi Brankas Saat Terbuka -->
+      <div id="vault-main-view" class="vault-main-view hidden">
+        <div class="vault-search-bar">
+          <input id="vault-search-input" class="text-input text-input--sm" type="text" placeholder="🔍 Cari layanan atau username..." />
+        </div>
+
+        <form id="vault-entry-form" class="vault-entry-form hidden">
+          <div class="vault-entry-grid">
+            <input id="vault-entry-service" class="text-input text-input--sm" type="text" maxlength="60" placeholder="Layanan (mis. GitHub, Gmail)" required />
+            <input id="vault-entry-user" class="text-input text-input--sm" type="text" maxlength="120" placeholder="Username / Email" required />
+            <input id="vault-entry-pass" class="text-input text-input--sm" type="password" maxlength="200" placeholder="Password" required />
+          </div>
+          <div class="vault-entry-form-actions">
+            <button id="vault-entry-cancel" type="button" class="btn-secondary btn-sm">Batal</button>
+            <button type="submit" class="btn-primary btn-sm">Simpan Akun</button>
+          </div>
+        </form>
+
+        <div id="vault-list" class="vault-list"></div>
+
+        <footer class="vault-footer-meta">
+          <span>Ctrl+Alt+V Buka Cepat • AES-256-GCM • Auto-clear 30d</span>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Galeri Tanaman Hias & Pemanis Dekoratif -->
+  <div id="decor-gallery-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="decor-gallery-title">
+    <div class="modal-card modal-card--gallery">
+      <header class="modal-header">
+        <h2 id="decor-gallery-title">Galeri Tanaman &amp; Dekorasi Rak</h2>
+        <button id="decor-gallery-close" type="button" class="icon-btn" aria-label="Tutup Galeri">×</button>
+      </header>
+      <div class="decor-gallery-body">
+        <div class="decor-section-title">Koleksi Tanaman Hias (6 Variasi)</div>
+        <div id="decor-grid-plants" class="decor-gallery-grid"></div>
+        <div class="decor-section-title">Pemanis Meja &amp; Dekorasi (7 Variasi)</div>
+        <div id="decor-grid-ornaments" class="decor-gallery-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tambah / Edit Bingkai Foto Polaroid -->
+  <div id="polaroid-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="polaroid-modal-title">
+    <form id="polaroid-form" class="modal-card modal-card--sm">
+      <header class="modal-header">
+        <h2 id="polaroid-modal-title">Bingkai Foto Polaroid</h2>
+        <button id="polaroid-close" type="button" class="icon-btn" aria-label="Tutup">×</button>
+      </header>
+      <div class="modal-body polaroid-modal-body">
+        <div class="polaroid-preview-frame">
+          <div class="polaroid-preview-photo">
+            <img id="polaroid-preview-img" class="hidden" alt="Preview foto polaroid" />
+            <span id="polaroid-preview-empty" class="polaroid-preview-empty">📷 Belum ada foto</span>
+          </div>
+          <div id="polaroid-preview-caption" class="polaroid-preview-caption">Momen manis...</div>
+        </div>
+        <input id="polaroid-file-input" type="file" accept="image/*" class="hidden" />
+        <button id="polaroid-pick-btn" type="button" class="btn-secondary">📁 Pilih Foto dari Komputer</button>
+        <div class="form-group">
+          <label class="field-label" for="polaroid-caption-input">Caption Singkat</label>
+          <input id="polaroid-caption-input" class="text-input" type="text" maxlength="48" placeholder="Mis. Liburan 2026 ✨" />
+        </div>
+      </div>
+      <footer class="modal-footer">
+        <button id="polaroid-delete-btn" type="button" class="btn-danger-sm hidden">Hapus</button>
+        <div class="modal-footer-right">
+          <button id="polaroid-cancel-btn" type="button" class="btn-secondary">Batal</button>
+          <button type="submit" class="btn-primary">Simpan</button>
+        </div>
+      </footer>
+    </form>
+  </div>
+
+  <!-- Modal Pengaturan Flip Clock: Alarm Bertingkat & Timer Independen -->
+  <div id="clock-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="clock-modal-title">
+    <form id="clock-form" class="modal-card">
+      <header class="modal-header">
+        <h2 id="clock-modal-title">Flip Clock • Alarm &amp; Timer</h2>
+        <button id="clock-close" type="button" class="icon-btn" aria-label="Tutup">×</button>
+      </header>
+      <div class="modal-body clock-modal-body">
+        <div class="setting-group">
+          <div class="setting-row-head">
+            <span class="field-label">🔔 Alarm Bertingkat (Harian)</span>
+            <span id="clock-alarms-count" class="setting-value">0 aktif</span>
+          </div>
+          <div class="clock-alarm-add-row">
+            <input id="clock-alarm-time" class="text-input" type="time" value="09:00" />
+            <input id="clock-alarm-label" class="text-input" type="text" maxlength="32" placeholder="Label (mis. Standup)" />
+            <button id="clock-alarm-add-btn" type="button" class="btn-primary btn-sm">+ Tambah</button>
+          </div>
+          <div id="clock-alarms-list" class="clock-alarms-list"></div>
+        </div>
+
+        <div class="setting-group">
+          <div class="setting-row-head">
+            <span class="field-label">⏱ Timer Hitung Mundur (Terpisah dari Alarm)</span>
+            <span id="clock-timer-status" class="setting-value">Siap</span>
+          </div>
+          <div class="preset-chips" id="clock-timer-presets">
+            <button type="button" class="chip-btn" data-mins="5">5 mnt</button>
+            <button type="button" class="chip-btn" data-mins="15">15 mnt</button>
+            <button type="button" class="chip-btn" data-mins="25">25 mnt (Fokus)</button>
+            <button type="button" class="chip-btn" data-mins="45">45 mnt</button>
+            <button id="clock-timer-stop" type="button" class="btn-danger-sm hidden">Hentikan Timer</button>
+          </div>
+        </div>
+      </div>
+      <footer class="modal-footer">
+        <button id="clock-test-ring" type="button" class="btn-secondary">🔔 Tes Notifikasi &amp; Suara</button>
+        <div class="modal-footer-right">
+          <button id="clock-cancel-btn" type="button" class="btn-primary">Selesai</button>
+        </div>
+      </footer>
+    </form>
+  </div>
+
+  <!-- Floating Always-On-Top Notification Banner (Notch / Dynamic Island Pill via overlay) -->
+  <div id="floating-alert-wrap" class="floating-alert-wrap hidden" data-alert-style="notch" role="alertdialog" aria-live="assertive" aria-labelledby="floating-alert-desc">
+    <div class="floating-alert-bar">
+      <span id="floating-alert-icon" class="floating-alert-icon" aria-hidden="true">🔔</span>
+      <span id="floating-alert-time" class="floating-alert-time">13:05</span>
+      <span class="floating-alert-sep" aria-hidden="true">•</span>
+      <span id="floating-alert-desc" class="floating-alert-desc">Standup Harian</span>
+      <span id="floating-alert-title" class="hidden"></span>
+      <div class="floating-alert-actions">
+        <button id="floating-alert-snooze" type="button" class="alert-act-btn alert-act-btn--snooze" title="Tunda 5 menit">💤 5m</button>
+        <button id="floating-alert-stop" type="button" class="alert-act-btn alert-act-btn--stop">Matikan</button>
+        <button id="floating-alert-close" type="button" class="alert-act-close" aria-label="Tutup">×</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inline Floating Input untuk Tambah To-Do tanpa Pop-Up Modal -->
+  <div id="wb-inline-add-backdrop" class="wb-inline-add-backdrop hidden">
+    <form id="wb-inline-add-bar" class="wb-inline-add-bar" autocomplete="off">
+      <div class="wb-inline-add-row">
+        <input id="wb-inline-add-text" type="text" class="wb-add-input" placeholder="+ Tambah to-do... (Enter untuk simpan)" maxlength="160" />
+        <button id="wb-inline-due-toggle" type="button" class="wb-inline-due-btn" title="Tambah tenggat waktu (opsional)">🕒</button>
+        <button type="submit" class="wb-add-btn">Tambah</button>
+      </div>
+      <div id="wb-inline-due-wrap" class="wb-inline-due-wrap hidden">
+        <input id="wb-inline-add-due" type="datetime-local" class="wb-inline-due-input" />
+        <button id="wb-inline-due-clear" type="button" class="wb-inline-due-clear" title="Hapus tenggat">×</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
