@@ -1,5 +1,6 @@
 mod app_search;
 mod board;
+mod feedback;
 mod google_auth;
 mod google_calendar;
 mod smtc;
@@ -333,6 +334,30 @@ fn emit_clock_action(app: AppHandle, action: serde_json::Value) -> Result<(), St
 }
 
 #[tauri::command]
+fn feedback_has_embedded_endpoint() -> bool {
+    feedback::has_embedded_endpoint()
+}
+
+#[tauri::command]
+async fn submit_feedback(
+    app: AppHandle,
+    payload: feedback::FeedbackSubmitPayload,
+) -> Result<String, String> {
+    let ver = app.package_info().version.to_string();
+    let res = feedback::submit_feedback(payload, ver).await?;
+    let _ = app.emit_to("main", "mailbox-sent-fx", true);
+    Ok(res)
+}
+
+#[tauri::command]
+async fn fetch_feedback_board(
+    endpoint: String,
+    author: String,
+) -> Result<feedback::FeedbackBoardResponse, String> {
+    feedback::fetch_feedback_board(endpoint, author).await
+}
+
+#[tauri::command]
 fn get_autostart_enabled(app: AppHandle) -> Result<bool, String> {
     use tauri_plugin_autostart::ManagerExt;
     app.autolaunch()
@@ -569,6 +594,9 @@ pub fn run() {
             get_autostart_enabled,
             set_autostart_enabled,
             emit_clock_action,
+            feedback_has_embedded_endpoint,
+            submit_feedback,
+            fetch_feedback_board,
             vault_status,
             vault_setup,
             vault_unlock,

@@ -21,6 +21,13 @@
         <span class="corner-pill-plus" aria-hidden="true">+</span>
         <span>Alat</span>
       </button>
+      <button id="btn-corner-feedback" type="button" class="corner-pill-btn corner-pill-btn--icon" title="Kotak Kritik &amp; Saran Tim">
+        <svg class="corner-gear-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2.5"/>
+          <path d="M3.5 7l8.5 6 8.5-6"/>
+        </svg>
+        <span id="feedback-release-dot" class="feedback-release-dot hidden" aria-hidden="true"></span>
+      </button>
       <button id="btn-settings" type="button" class="corner-pill-btn corner-pill-btn--icon" title="Pengaturan Pegboard">
         <svg class="corner-gear-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="3.2"/>
@@ -728,15 +735,24 @@
         <button id="polaroid-close" type="button" class="icon-btn" aria-label="Tutup">×</button>
       </header>
       <div class="modal-body polaroid-modal-body">
-        <div class="polaroid-preview-frame">
+        <div id="polaroid-preview-frame" class="polaroid-preview-frame" data-ratio="square">
           <div class="polaroid-preview-photo">
             <img id="polaroid-preview-img" class="hidden" alt="Preview foto polaroid" />
             <span id="polaroid-preview-empty" class="polaroid-preview-empty">📷 Belum ada foto</span>
           </div>
           <div id="polaroid-preview-caption" class="polaroid-preview-caption">Momen manis...</div>
         </div>
+        <div class="polaroid-ratio-badge" id="polaroid-ratio-badge">Format otomatis: Polaroid 1:1</div>
         <input id="polaroid-file-input" type="file" accept="image/*" class="hidden" />
         <button id="polaroid-pick-btn" type="button" class="btn-secondary">📁 Pilih Foto dari Komputer</button>
+        <div class="form-group">
+          <span class="field-label">Ukuran Bingkai</span>
+          <div class="preset-chips" id="polaroid-size-chips">
+            <button type="button" class="chip-btn" data-psize="sm">Kecil (S)</button>
+            <button type="button" class="chip-btn active" data-psize="md">Sedang (M)</button>
+            <button type="button" class="chip-btn" data-psize="lg">Besar (L)</button>
+          </div>
+        </div>
         <div class="form-group">
           <label class="field-label" for="polaroid-caption-input">Caption Singkat</label>
           <input id="polaroid-caption-input" class="text-input" type="text" maxlength="48" placeholder="Mis. Liburan 2026 ✨" />
@@ -794,6 +810,86 @@
         </div>
       </footer>
     </form>
+  </div>
+
+  <!-- Modal Kotak Kritik & Saran (Mini Retro Mailbox: 3 Tab + Google Sheets 2-Arah + Leaderboard) -->
+  <div id="mailbox-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mailbox-modal-title">
+    <div class="modal-card mailbox-modal-card">
+      <header class="modal-header mailbox-header">
+        <div class="mailbox-header-left">
+          <h2 id="mailbox-modal-title">📮 Kotak Kritik &amp; Saran</h2>
+          <div class="mailbox-tabs" role="tablist">
+            <button type="button" class="mailbox-tab-btn active" data-mb-tab="send" role="tab" aria-selected="true">✉️ Kirim</button>
+            <button type="button" class="mailbox-tab-btn" data-mb-tab="status" role="tab" aria-selected="false">📋 Status Ide</button>
+            <button type="button" class="mailbox-tab-btn" data-mb-tab="rank" role="tab" aria-selected="false">🏆 Top Tim</button>
+          </div>
+        </div>
+        <button id="mailbox-close" type="button" class="icon-btn" aria-label="Tutup">×</button>
+      </header>
+
+      <div class="modal-body mailbox-body">
+        <!-- TAB 1: KIRIM MASUKAN -->
+        <form id="mailbox-send-form" class="mailbox-pane">
+          <div class="mailbox-endpoint-bar">
+            <div class="setting-row-head">
+              <span class="field-label">URL Google Apps Script Tim</span>
+              <span id="mailbox-ep-badge" class="setting-value">Belum diatur</span>
+            </div>
+            <div class="mailbox-ep-row">
+              <input id="mailbox-endpoint-input" class="text-input text-input--sm" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+              <button id="mailbox-endpoint-save" type="button" class="btn-secondary btn-xs">Simpan URL</button>
+            </div>
+          </div>
+
+          <div class="mailbox-author-row">
+            <label class="field-label" for="mailbox-author-input">Nama Kamu (untuk tracking status &amp; leaderboard)</label>
+            <input id="mailbox-author-input" class="text-input" type="text" maxlength="32" placeholder="Mis. Budi, Sari, Andika..." required />
+          </div>
+
+          <div>
+            <span class="field-label">Kategori</span>
+            <div class="preset-chips" id="mailbox-category-chips">
+              <button type="button" class="chip-btn active" data-mb-cat="Saran Fitur">💡 Saran Fitur</button>
+              <button type="button" class="chip-btn" data-mb-cat="Bug">🐛 Laporan Bug</button>
+              <button type="button" class="chip-btn" data-mb-cat="Desain">🎨 Desain / UX</button>
+              <button type="button" class="chip-btn" data-mb-cat="Lainnya">💬 Lainnya</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="mailbox-message-input">Kritik / Saran</label>
+            <textarea id="mailbox-message-input" class="text-input" rows="3" maxlength="500" placeholder="Tulis ide fitur, bug yang ditemukan, atau saran perbaikan Pegboard Desktop..." required></textarea>
+          </div>
+
+          <div class="mailbox-send-footer">
+            <span id="mailbox-send-hint" class="setting-hint">Terkirim langsung ke Google Sheets tim.</span>
+            <button id="mailbox-submit-btn" type="submit" class="btn-primary">📮 Kirim Masukan</button>
+          </div>
+        </form>
+
+        <!-- TAB 2: STATUS IDE SAYA (2-ARAH DARI GOOGLE SHEETS) -->
+        <div id="mailbox-pane-status" class="mailbox-pane hidden">
+          <div class="setting-row-head">
+            <span class="field-label">Riwayat &amp; Status Masukan Kamu</span>
+            <button id="mailbox-refresh-status" type="button" class="btn-secondary btn-xs">↻ Muat Ulang</button>
+          </div>
+          <div id="mailbox-status-list" class="mailbox-list">
+            <div class="mailbox-empty">Klik "Muat Ulang" untuk melihat status masukan kamu dari Google Sheets.</div>
+          </div>
+        </div>
+
+        <!-- TAB 3: TOP KONTRIBUTOR (LEADERBOARD TIM) -->
+        <div id="mailbox-pane-rank" class="mailbox-pane hidden">
+          <div class="setting-row-head">
+            <span class="field-label">🏆 Top Kontributor Tim</span>
+            <button id="mailbox-refresh-rank" type="button" class="btn-secondary btn-xs">↻ Muat Ulang</button>
+          </div>
+          <div id="mailbox-rank-list" class="mailbox-list">
+            <div class="mailbox-empty">Belum ada data leaderboard.</div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Floating Always-On-Top Notification Banner (Notch / Dynamic Island Pill via overlay) -->

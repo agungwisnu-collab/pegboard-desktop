@@ -44,6 +44,44 @@ fn embed_google_credentials() {
     write_if_changed(&out_file, &content);
 }
 
+fn embed_feedback_endpoint() {
+    let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap_or_default());
+    let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap_or_default());
+    let out_file = out_dir.join("feedback_endpoint.txt");
+
+    println!("cargo:rerun-if-env-changed=PEGBOARD_FEEDBACK_ENDPOINT");
+
+    let mut content = env::var("PEGBOARD_FEEDBACK_ENDPOINT")
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+
+    if content.is_empty() {
+        let mut candidates = Vec::new();
+        if let Some(parent) = manifest_dir.parent() {
+            candidates.push(parent.join("credential").join("feedback_endpoint.txt"));
+            candidates.push(parent.join("credential").join("feedback_endpoint.txt.txt"));
+        }
+        candidates.push(manifest_dir.join("credential").join("feedback_endpoint.txt"));
+        candidates.push(manifest_dir.join("credential").join("feedback_endpoint.txt.txt"));
+
+        for path in &candidates {
+            println!("cargo:rerun-if-changed={}", path.display());
+            if path.is_file() {
+                if let Ok(raw) = fs::read_to_string(path) {
+                    let trimmed = raw.trim().to_string();
+                    if !trimmed.is_empty() {
+                        content = trimmed;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    write_if_changed(&out_file, &content);
+}
+
 fn write_if_changed(path: &Path, content: &str) {
     if let Ok(existing) = fs::read_to_string(path) {
         if existing == content {
@@ -55,5 +93,6 @@ fn write_if_changed(path: &Path, content: &str) {
 
 fn main() {
     embed_google_credentials();
+    embed_feedback_endpoint();
     tauri_build::build()
 }

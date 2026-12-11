@@ -125,6 +125,27 @@
   let activeAlertState = null;
   const btnAddDock = document.getElementById("btn-add-dock");
   const btnAddVault = document.getElementById("btn-add-vault");
+  const btnCornerFeedback = document.getElementById("btn-corner-feedback");
+  const feedbackReleaseDotEl = document.getElementById("feedback-release-dot");
+  const mailboxBackdropEl = document.getElementById("mailbox-backdrop");
+  const mailboxCloseBtn = document.getElementById("mailbox-close");
+  const mailboxTabBtns = Array.from(document.querySelectorAll(".mailbox-tab-btn"));
+  const mailboxSendFormEl = document.getElementById("mailbox-send-form");
+  const mailboxPaneStatusEl = document.getElementById("mailbox-pane-status");
+  const mailboxPaneRankEl = document.getElementById("mailbox-pane-rank");
+  const mailboxEpBadgeEl = document.getElementById("mailbox-ep-badge");
+  const mailboxEndpointBarEl = document.querySelector(".mailbox-endpoint-bar");
+  const mailboxEndpointInputEl = document.getElementById("mailbox-endpoint-input");
+  const mailboxEndpointSaveBtn = document.getElementById("mailbox-endpoint-save");
+  const mailboxAuthorInputEl = document.getElementById("mailbox-author-input");
+  const mailboxCategoryBtns = Array.from(document.querySelectorAll("#mailbox-category-chips .chip-btn"));
+  const mailboxMessageInputEl = document.getElementById("mailbox-message-input");
+  const mailboxSubmitBtn = document.getElementById("mailbox-submit-btn");
+  const mailboxSendHintEl = document.getElementById("mailbox-send-hint");
+  const mailboxStatusListEl = document.getElementById("mailbox-status-list");
+  const mailboxRankListEl = document.getElementById("mailbox-rank-list");
+  const mailboxRefreshStatusBtn = document.getElementById("mailbox-refresh-status");
+  const mailboxRefreshRankBtn = document.getElementById("mailbox-refresh-rank");
   const btnOpenDecorGallery = document.getElementById("btn-open-decor-gallery");
   const btnAddPolaroid = document.getElementById("btn-add-polaroid");
   const polaroidBackdropEl = document.getElementById("polaroid-backdrop");
@@ -136,9 +157,12 @@
   const polaroidPickBtn = document.getElementById("polaroid-pick-btn");
   const polaroidFileInputEl = document.getElementById("polaroid-file-input");
   const polaroidCaptionInputEl = document.getElementById("polaroid-caption-input");
+  const polaroidPreviewFrameEl = document.getElementById("polaroid-preview-frame");
   const polaroidPreviewImgEl = document.getElementById("polaroid-preview-img");
   const polaroidPreviewEmptyEl = document.getElementById("polaroid-preview-empty");
   const polaroidPreviewCaptionEl = document.getElementById("polaroid-preview-caption");
+  const polaroidRatioBadgeEl = document.getElementById("polaroid-ratio-badge");
+  const polaroidSizeBtns = Array.from(document.querySelectorAll("#polaroid-size-chips .chip-btn"));
   let polaroidModalState = null;
   const btnAddString = document.getElementById("btn-add-string");
   const btnAddShelf = document.getElementById("btn-add-shelf");
@@ -6030,7 +6054,21 @@
     return card;
   }
 
-  function compressImageFileToDataUrl(file, maxSide = 480) {
+  function detectPolaroidRatio(w, h) {
+    if (!w || !h) return "square";
+    const r = w / h;
+    if (r > 1.18) return "wide";
+    if (r < 0.85) return "portrait";
+    return "square";
+  }
+
+  function formatPolaroidRatioLabel(ratio) {
+    if (ratio === "wide") return "Format otomatis: Instax Wide (Landscape)";
+    if (ratio === "portrait") return "Format otomatis: Instax Mini (Portrait)";
+    return "Format otomatis: Polaroid 1:1 (Square)";
+  }
+
+  function compressImageFileToDataUrl(file, maxSide = 600) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error("Gagal membaca file gambar"));
@@ -6040,6 +6078,7 @@
         img.onload = () => {
           let w = img.naturalWidth || img.width;
           let h = img.naturalHeight || img.height;
+          const ratio = detectPolaroidRatio(w, h);
           if (w > maxSide || h > maxSide) {
             const sc = maxSide / Math.max(w, h);
             w = Math.max(1, Math.round(w * sc));
@@ -6050,7 +6089,7 @@
           canvas.height = h;
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, w, h);
-          resolve(canvas.toDataURL("image/jpeg", 0.84));
+          resolve({ dataUrl: canvas.toDataURL("image/jpeg", 0.86), ratio });
         };
         img.src = reader.result;
       };
@@ -6071,6 +6110,17 @@
   function updatePolaroidPreviewUI() {
     if (!polaroidModalState) return;
     const hasImg = Boolean(polaroidModalState.imageData);
+    const ratio = polaroidModalState.polaroidRatio || "square";
+    const size = polaroidModalState.polaroidSize || "md";
+    if (polaroidPreviewFrameEl) {
+      polaroidPreviewFrameEl.dataset.ratio = ratio;
+    }
+    if (polaroidRatioBadgeEl) {
+      polaroidRatioBadgeEl.textContent = formatPolaroidRatioLabel(ratio);
+    }
+    polaroidSizeBtns.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.psize === size);
+    });
     if (polaroidPreviewImgEl) {
       polaroidPreviewImgEl.src = hasImg ? polaroidModalState.imageData : "";
       polaroidPreviewImgEl.classList.toggle("hidden", !hasImg);
@@ -6090,6 +6140,8 @@
     polaroidModalState = {
       id: existing ? existing.id : null,
       imageData: existing ? existing.imageData || "" : "",
+      polaroidRatio: (existing && existing.polaroidRatio) || "square",
+      polaroidSize: (existing && existing.polaroidSize) || "md",
     };
     if (polaroidTitleEl) {
       polaroidTitleEl.textContent = existing ? "Edit Bingkai Foto Polaroid" : "Tambah Bingkai Foto Polaroid";
@@ -6117,12 +6169,16 @@
     if (!polaroidModalState) return;
     const caption = polaroidCaptionInputEl ? polaroidCaptionInputEl.value.trim() : "";
     const imageData = polaroidModalState.imageData || "";
+    const polaroidRatio = polaroidModalState.polaroidRatio || "square";
+    const polaroidSize = polaroidModalState.polaroidSize || "md";
 
     if (polaroidModalState.id) {
       const item = board.items.find((it) => it.id === polaroidModalState.id && it.type === "polaroid");
       if (item) {
         item.text = caption;
         item.imageData = imageData || undefined;
+        item.polaroidRatio = polaroidRatio;
+        item.polaroidSize = polaroidSize;
       }
     } else {
       if (!board.strings.length) {
@@ -6136,6 +6192,8 @@
         type: "polaroid",
         text: caption,
         imageData: imageData || undefined,
+        polaroidRatio,
+        polaroidSize,
         stringId,
         t,
         slot: { col: 1, row: 1 },
@@ -6148,13 +6206,17 @@
   }
 
   function createPolaroidElement(item) {
+    const ratio = item.polaroidRatio || "square";
+    const size = item.polaroidSize || "md";
     const card = document.createElement("article");
     card.className = "card card--polaroid";
     card.dataset.id = item.id;
-    card.title = "Drag sepanjang tali untuk memindahkan • Double-click / ✎ untuk ganti foto & caption";
+    card.dataset.ratio = ratio;
+    card.dataset.size = size;
+    card.title = "Drag sepanjang tali untuk memindahkan • Double-click / ✎ untuk ganti foto, ukuran & caption";
 
     const clip = document.createElement("div");
-    clip.className = "note-clip";
+    clip.className = "polaroid-clip";
     clip.setAttribute("aria-hidden", "true");
 
     const inner = document.createElement("div");
@@ -6195,6 +6257,13 @@
       img.src = item.imageData;
       img.alt = item.text || "Foto Polaroid";
       img.draggable = false;
+      if (!item.polaroidRatio) {
+        img.addEventListener("load", () => {
+          const detected = detectPolaroidRatio(img.naturalWidth, img.naturalHeight);
+          item.polaroidRatio = detected;
+          card.dataset.ratio = detected;
+        });
+      }
       photoBox.appendChild(img);
     } else {
       const empty = document.createElement("div");
@@ -6697,6 +6766,279 @@
     });
     requestAnimationFrame(tickFlipClocks);
     return card;
+  }
+
+  /* =========================================================
+     5. MINI RETRO MAILBOX (KOTAK SARAN + GOOGLE SHEETS 2-ARAH + LEADERBOARD)
+     ========================================================= */
+  const MAILBOX_SEEN_RELEASED_KEY = "pegboard-seen-released-v1";
+  let mailboxSelectedCategory = "Saran Fitur";
+  let mailboxHasNewRelease = false;
+  let mailboxFlagUp = false;
+  let mailboxHasEmbeddedEndpoint = false;
+
+  async function refreshMailboxEmbeddedFlag() {
+    if (!hasTauri()) return false;
+    try {
+      mailboxHasEmbeddedEndpoint = Boolean(
+        await window.__TAURI__.core.invoke("feedback_has_embedded_endpoint")
+      );
+    } catch (_) {
+      mailboxHasEmbeddedEndpoint = false;
+    }
+    if (mailboxEndpointBarEl) {
+      mailboxEndpointBarEl.classList.toggle("hidden", mailboxHasEmbeddedEndpoint);
+    }
+    return mailboxHasEmbeddedEndpoint;
+  }
+
+  function loadSeenReleasedIds() {
+    try {
+      const raw = localStorage.getItem(MAILBOX_SEEN_RELEASED_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function saveSeenReleasedIds(setObj) {
+    try {
+      localStorage.setItem(MAILBOX_SEEN_RELEASED_KEY, JSON.stringify(Array.from(setObj)));
+    } catch (_) {}
+  }
+
+  function triggerMailboxSentFx() {
+    if (btnCornerFeedback) {
+      btnCornerFeedback.classList.remove("is-sent-pulse");
+      void btnCornerFeedback.offsetWidth;
+      btnCornerFeedback.classList.add("is-sent-pulse");
+      setTimeout(() => btnCornerFeedback.classList.remove("is-sent-pulse"), 850);
+    }
+    playFlipClockChime();
+  }
+
+  function setFeedbackReleaseBadge(show) {
+    mailboxHasNewRelease = Boolean(show);
+    if (feedbackReleaseDotEl) {
+      feedbackReleaseDotEl.classList.toggle("hidden", !mailboxHasNewRelease);
+    }
+  }
+
+  function openMailboxModalFromUI() {
+    if (hasTauri() && !IS_OVERLAY) {
+      window.__TAURI__.core
+        .invoke("open_overlay", { action: { kind: "mailbox" } })
+        .catch(() => {});
+    } else {
+      openMailboxModal();
+    }
+  }
+
+  function syncMailboxEndpointUI() {
+    const ep = (board && board.settings && board.settings.feedbackEndpoint) || "";
+    const author = (board && board.settings && board.settings.feedbackAuthor) || "";
+    if (mailboxEndpointInputEl) mailboxEndpointInputEl.value = ep;
+    if (mailboxAuthorInputEl && author) mailboxAuthorInputEl.value = author;
+    if (mailboxEndpointBarEl) {
+      mailboxEndpointBarEl.classList.toggle("hidden", mailboxHasEmbeddedEndpoint);
+    }
+    if (mailboxEpBadgeEl) {
+      mailboxEpBadgeEl.textContent = mailboxHasEmbeddedEndpoint || ep ? "Terhubung ✓" : "Belum diatur";
+    }
+  }
+
+  function switchMailboxTab(tabKey) {
+    const key = tabKey === "status" ? "status" : tabKey === "rank" ? "rank" : "send";
+    if (mailboxSendFormEl) mailboxSendFormEl.classList.toggle("hidden", key !== "send");
+    if (mailboxPaneStatusEl) mailboxPaneStatusEl.classList.toggle("hidden", key !== "status");
+    if (mailboxPaneRankEl) mailboxPaneRankEl.classList.toggle("hidden", key !== "rank");
+    mailboxTabBtns.forEach((btn) => {
+      const match = btn.dataset.mbTab === key;
+      btn.classList.toggle("active", match);
+      btn.setAttribute("aria-selected", String(match));
+    });
+    if (key === "status" || key === "rank") {
+      refreshMailboxBoard(false);
+    }
+  }
+
+  async function openMailboxModal() {
+    await refreshMailboxEmbeddedFlag();
+    syncMailboxEndpointUI();
+    switchMailboxTab("send");
+    if (mailboxBackdropEl) mailboxBackdropEl.classList.remove("hidden");
+    if (mailboxMessageInputEl) mailboxMessageInputEl.focus();
+  }
+
+  function closeMailboxModal() {
+    if (mailboxBackdropEl) mailboxBackdropEl.classList.add("hidden");
+    maybeAutoReturnToWallpaper();
+  }
+
+  function renderMailboxBoardDOM(data) {
+    const myItems = Array.isArray(data && data.myItems) ? data.myItems : [];
+    const leaderboard = Array.isArray(data && data.leaderboard) ? data.leaderboard : [];
+
+    if (mailboxStatusListEl) {
+      mailboxStatusListEl.innerHTML = "";
+      if (!myItems.length) {
+        mailboxStatusListEl.innerHTML = '<div class="mailbox-empty">Belum ada masukan atas nama kamu di Google Sheets.</div>';
+      } else {
+        for (const it of myItems) {
+          const stLow = String(it.status || "Masuk").toLowerCase();
+          const stCls = stLow.includes("rilis") || stLow.includes("selesai") || stLow.includes("done")
+            ? "is-released"
+            : stLow.includes("proses") || stLow.includes("kerja")
+            ? "is-progress"
+            : "";
+          const row = document.createElement("div");
+          row.className = "mailbox-status-item";
+          row.innerHTML = `
+            <div class="mailbox-status-top">
+              <span class="mailbox-cat-tag">${escapeHtml(it.category || "Saran")} • ${escapeHtml(it.createdAt || "")}</span>
+              <span class="mailbox-status-pill ${stCls}">${escapeHtml(it.status || "Masuk")}</span>
+            </div>
+            <div class="mailbox-status-msg">${escapeHtml(it.message || "")}</div>
+            ${it.teamNote ? `<div class="mailbox-team-note">💬 Tim: ${escapeHtml(it.teamNote)}</div>` : ""}
+          `;
+          mailboxStatusListEl.appendChild(row);
+        }
+      }
+    }
+
+    if (mailboxRankListEl) {
+      mailboxRankListEl.innerHTML = "";
+      if (!leaderboard.length) {
+        mailboxRankListEl.innerHTML = '<div class="mailbox-empty">Belum ada kontributor di Google Sheets.</div>';
+      } else {
+        const medals = ["🥇", "🥈", "🥉"];
+        leaderboard.forEach((r, idx) => {
+          const row = document.createElement("div");
+          row.className = "mailbox-rank-row";
+          row.innerHTML = `
+            <span class="mailbox-rank-medal">${medals[idx] || `#${idx + 1}`}</span>
+            <span class="mailbox-rank-name">${escapeHtml(r.author || "Anonim")}</span>
+            <span class="mailbox-rank-stats">${r.count || 0} saran${r.releasedCount ? ` • 🎉 ${r.releasedCount} rilis` : ""}</span>
+          `;
+          mailboxRankListEl.appendChild(row);
+        });
+      }
+    }
+  }
+
+  async function refreshMailboxBoard(silent = false) {
+    if (!hasTauri() || !board) return;
+    await refreshMailboxEmbeddedFlag();
+    const ep = mailboxHasEmbeddedEndpoint
+      ? ""
+      : (board.settings && board.settings.feedbackEndpoint) || "";
+    const author = (mailboxAuthorInputEl && mailboxAuthorInputEl.value.trim())
+      || (board.settings && board.settings.feedbackAuthor)
+      || "";
+    if (!mailboxHasEmbeddedEndpoint && !ep) {
+      if (!silent) {
+        if (mailboxStatusListEl) mailboxStatusListEl.innerHTML = '<div class="mailbox-empty">Isi & simpan URL Google Apps Script dulu di tab ✉️ Kirim.</div>';
+        if (mailboxRankListEl) mailboxRankListEl.innerHTML = '<div class="mailbox-empty">Isi & simpan URL Google Apps Script dulu di tab ✉️ Kirim.</div>';
+      }
+      return;
+    }
+    if (!silent) {
+      if (mailboxStatusListEl) mailboxStatusListEl.innerHTML = '<div class="mailbox-empty">Memuat dari Google Sheets...</div>';
+      if (mailboxRankListEl) mailboxRankListEl.innerHTML = '<div class="mailbox-empty">Memuat leaderboard tim...</div>';
+    }
+    try {
+      const data = await window.__TAURI__.core.invoke("fetch_feedback_board", {
+        endpoint: ep,
+        author,
+      });
+      renderMailboxBoardDOM(data);
+
+      // Deteksi ide yang baru berubah status menjadi "Rilis!" -> tampilkan notifikasi perayaan!
+      if (data && Array.isArray(data.myItems)) {
+        const seen = loadSeenReleasedIds();
+        const newlyReleased = [];
+        for (const it of data.myItems) {
+          const stLow = String(it.status || "").toLowerCase();
+          if ((stLow.includes("rilis") || stLow.includes("done")) && it.id && !seen.has(it.id)) {
+            seen.add(it.id);
+            newlyReleased.push(it);
+          }
+        }
+        if (newlyReleased.length) {
+          saveSeenReleasedIds(seen);
+          setFeedbackReleaseBadge(true);
+          if (!IS_OVERLAY) {
+            const first = newlyReleased[0];
+            showFloatingAlertPopup({
+              icon: "🎉",
+              title: "Ide Kamu Terwujud!",
+              desc: `Rilis: ${first.message || "Masukan kamu sudah diterapkan!"}`,
+              allowSnooze: false,
+            });
+          }
+        }
+      }
+    } catch (err) {
+      if (!silent) {
+        const msg = `<div class="mailbox-empty">Gagal memuat: ${escapeHtml(String(err || ""))}</div>`;
+        if (mailboxStatusListEl) mailboxStatusListEl.innerHTML = msg;
+        if (mailboxRankListEl) mailboxRankListEl.innerHTML = msg;
+      }
+    }
+  }
+
+  async function handleMailboxSubmit(e) {
+    e.preventDefault();
+    if (!hasTauri() || !board) return;
+    if (!board.settings) board.settings = {};
+    const ep = mailboxHasEmbeddedEndpoint
+      ? ""
+      : (mailboxEndpointInputEl && mailboxEndpointInputEl.value.trim()) || board.settings.feedbackEndpoint || "";
+    const author = (mailboxAuthorInputEl && mailboxAuthorInputEl.value.trim()) || "Anonim";
+    const message = (mailboxMessageInputEl && mailboxMessageInputEl.value.trim()) || "";
+    if (!mailboxHasEmbeddedEndpoint && !ep) {
+      showToast("Masukkan URL Google Apps Script tim terlebih dahulu");
+      if (mailboxEndpointInputEl) mailboxEndpointInputEl.focus();
+      return;
+    }
+    if (!message) return;
+
+    if (!mailboxHasEmbeddedEndpoint) {
+      board.settings.feedbackEndpoint = ep;
+    }
+    board.settings.feedbackAuthor = author;
+    saveBoardData();
+    syncMailboxEndpointUI();
+
+    if (mailboxSubmitBtn) {
+      mailboxSubmitBtn.disabled = true;
+      mailboxSubmitBtn.textContent = "⏳ Mengirim...";
+    }
+    try {
+      await window.__TAURI__.core.invoke("submit_feedback", {
+        payload: {
+          endpoint: ep,
+          id: generateId("fb"),
+          author,
+          category: mailboxSelectedCategory,
+          message,
+          theme: board.settings.theme || "retro",
+        },
+      });
+      if (mailboxMessageInputEl) mailboxMessageInputEl.value = "";
+      if (mailboxSendHintEl) mailboxSendHintEl.textContent = "✅ Terkirim! Terima kasih atas masukannya.";
+      showToast("📮 Masukan terkirim ke Google Sheets tim!");
+      closeMailboxModal();
+    } catch (err) {
+      if (mailboxSendHintEl) mailboxSendHintEl.textContent = `❌ ${err}`;
+      showToast(`Gagal mengirim: ${err}`);
+    } finally {
+      if (mailboxSubmitBtn) {
+        mailboxSubmitBtn.disabled = false;
+        mailboxSubmitBtn.textContent = "📮 Kirim Masukan";
+      }
+    }
   }
 
   function renderBoard(animatePhysics = false) {
@@ -7476,7 +7818,10 @@
     }
 
     board.items = board.items.filter((it) => it.id !== id);
-    renderBoard(removed.type === "note");
+    if (removed.type === "polaroid") {
+      showToast("Bingkai Foto Polaroid dihapus");
+    }
+    renderBoard(removed.type === "note" || removed.type === "polaroid");
     saveBoardData();
   }
 
@@ -7969,7 +8314,7 @@
     document.querySelectorAll(".card--decor").forEach((el) => pushEl(el, "interactive", 8));
     document.querySelectorAll(".card--journal").forEach((el) => pushEl(el, "interactive"));
     document.querySelectorAll(".journal-bookend").forEach((el) => pushEl(el, "interactive", 6));
-    document.querySelectorAll(".card--note, .card--polaroid").forEach((el) => pushEl(el, "interactive"));
+    document.querySelectorAll(".card--note, .card--polaroid").forEach((el) => pushEl(el, "interactive", 14));
     // Padding 14px pada pin agar tombol × hapus tali (top: -11px, right: -11px) selalu tertangkap hook!
     document.querySelectorAll(".string-pin").forEach((el) => pushEl(el, "interactive", 14));
     return rects;
@@ -8105,6 +8450,7 @@
     decorGalleryBackdropEl.classList.add("hidden");
     if (polaroidBackdropEl) polaroidBackdropEl.classList.add("hidden");
     if (clockBackdropEl) clockBackdropEl.classList.add("hidden");
+    if (mailboxBackdropEl) mailboxBackdropEl.classList.add("hidden");
     if (floatingAlertWrapEl) floatingAlertWrapEl.classList.add("hidden");
     if (wbInlineAddBackdropEl) wbInlineAddBackdropEl.classList.add("hidden");
 
@@ -8152,6 +8498,9 @@
         break;
       case "clock":
         openClockModal(action.id || null);
+        break;
+      case "mailbox":
+        openMailboxModal();
         break;
       case "alert":
         showFloatingAlertPopup(action);
@@ -8434,6 +8783,41 @@
       maybeAutoReturnToWallpaper();
     });
   }
+  if (btnCornerFeedback) {
+    btnCornerFeedback.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setFeedbackReleaseBadge(false);
+      openMailboxModalFromUI();
+    });
+  }
+  if (mailboxCloseBtn) mailboxCloseBtn.addEventListener("click", closeMailboxModal);
+  if (mailboxBackdropEl) {
+    mailboxBackdropEl.addEventListener("click", (e) => {
+      if (e.target === mailboxBackdropEl) closeMailboxModal();
+    });
+  }
+  mailboxTabBtns.forEach((btn) => {
+    btn.addEventListener("click", () => switchMailboxTab(btn.dataset.mbTab));
+  });
+  mailboxCategoryBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      mailboxSelectedCategory = btn.dataset.mbCat || "Saran Fitur";
+      mailboxCategoryBtns.forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  });
+  if (mailboxEndpointSaveBtn) {
+    mailboxEndpointSaveBtn.addEventListener("click", () => {
+      if (!board) return;
+      if (!board.settings) board.settings = {};
+      board.settings.feedbackEndpoint = (mailboxEndpointInputEl && mailboxEndpointInputEl.value.trim()) || "";
+      saveBoardData();
+      syncMailboxEndpointUI();
+      showToast(board.settings.feedbackEndpoint ? "URL Google Sheets tersimpan" : "URL Google Sheets dihapus");
+    });
+  }
+  if (mailboxSendFormEl) mailboxSendFormEl.addEventListener("submit", handleMailboxSubmit);
+  if (mailboxRefreshStatusBtn) mailboxRefreshStatusBtn.addEventListener("click", () => refreshMailboxBoard(false));
+  if (mailboxRefreshRankBtn) mailboxRefreshRankBtn.addEventListener("click", () => refreshMailboxBoard(false));
   if (btnOpenDecorGallery) {
     btnOpenDecorGallery.addEventListener("click", () => {
       closeCaddyPopover(false);
@@ -8634,8 +9018,8 @@
     polaroidDeleteBtn.addEventListener("click", () => {
       if (polaroidModalState && polaroidModalState.id) {
         const delId = polaroidModalState.id;
-        closePolaroidModal();
         deleteItem(delId);
+        closePolaroidModal();
       }
     });
   }
@@ -8645,13 +9029,22 @@
       const file = polaroidFileInputEl.files && polaroidFileInputEl.files[0];
       if (!file || !polaroidModalState) return;
       try {
-        polaroidModalState.imageData = await compressImageFileToDataUrl(file, 480);
+        const res = await compressImageFileToDataUrl(file, 600);
+        polaroidModalState.imageData = res.dataUrl;
+        polaroidModalState.polaroidRatio = res.ratio;
         updatePolaroidPreviewUI();
       } catch (err) {
         showToast(String(err));
       }
     });
   }
+  polaroidSizeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!polaroidModalState) return;
+      polaroidModalState.polaroidSize = btn.dataset.psize || "md";
+      updatePolaroidPreviewUI();
+    });
+  });
   if (polaroidCaptionInputEl) {
     polaroidCaptionInputEl.addEventListener("input", updatePolaroidPreviewUI);
   }
@@ -9200,6 +9593,9 @@
                 }
               }
             });
+            await window.__TAURI__.event.listen("mailbox-sent-fx", () => {
+              triggerMailboxSentFx();
+            });
             setInterval(tickFlipClocks, 1000);
           }
 
@@ -9256,6 +9652,10 @@
         // Background sync Google Calendar tiap 5 menit & update warna urgency to-do tiap 1 menit
         if (!IS_OVERLAY) {
           setTimeout(() => checkAppUpdate(true), 5000);
+          setTimeout(() => refreshMailboxBoard(true), 8000);
+          setInterval(() => {
+            refreshMailboxBoard(true);
+          }, 10 * 60 * 1000);
           setInterval(() => {
             if (googleAuth.connected) fetchCalendarMonthEvents(false);
           }, 5 * 60 * 1000);

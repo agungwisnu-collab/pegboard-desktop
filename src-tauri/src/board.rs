@@ -56,6 +56,10 @@ pub struct BoardSettings {
     pub theme: String,
     #[serde(default = "default_alert_style")]
     pub alert_style: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feedback_endpoint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feedback_author: Option<String>,
     #[serde(default = "default_note_size")]
     pub note_size: f32,
     #[serde(default = "default_wb_width")]
@@ -79,6 +83,8 @@ impl Default for BoardSettings {
         Self {
             theme: default_theme(),
             alert_style: default_alert_style(),
+            feedback_endpoint: None,
+            feedback_author: None,
             note_size: default_note_size(),
             wb_width: default_wb_width(),
             wb_height: default_wb_height(),
@@ -213,6 +219,10 @@ pub struct BoardItem {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image_data: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub polaroid_size: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub polaroid_ratio: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub done: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
@@ -309,6 +319,8 @@ pub fn default_board() -> BoardData {
                 password_hash: None,
                 text: None,
                 image_data: None,
+                polaroid_size: None,
+                polaroid_ratio: None,
                 done: None,
                 color: None,
                 string_id: None,
@@ -343,6 +355,8 @@ pub fn default_board() -> BoardData {
                 password_hash: None,
                 text: None,
                 image_data: None,
+                polaroid_size: None,
+                polaroid_ratio: None,
                 done: None,
                 color: None,
                 string_id: None,
@@ -377,6 +391,8 @@ pub fn default_board() -> BoardData {
                 password_hash: None,
                 text: Some("Selamat datang di Pegboard Desktop! Klik + Alat di pojok kanan bawah untuk menambah Calendar, Audio Player, App Dock, Flip Clock & dekorasi.".into()),
                 image_data: None,
+                polaroid_size: None,
+                polaroid_ratio: None,
                 done: None,
                 color: Some("mustard".into()),
                 string_id: Some("s1".into()),
@@ -411,6 +427,8 @@ pub fn default_board() -> BoardData {
                 password_hash: None,
                 text: Some("Item yang dihapus masuk ke Trash Bin (ikon 🗑 di pojok kanan bawah) — klik kapan saja untuk mengembalikan!".into()),
                 image_data: None,
+                polaroid_size: None,
+                polaroid_ratio: None,
                 done: None,
                 color: Some("sage".into()),
                 string_id: Some("s1".into()),
@@ -500,6 +518,8 @@ fn migrate_if_needed(mut board: BoardData) -> (BoardData, bool) {
             password_hash: None,
             text: None,
             image_data: None,
+            polaroid_size: None,
+            polaroid_ratio: None,
             done: None,
             color: None,
             string_id: None,
@@ -595,7 +615,7 @@ fn migrate_if_needed(mut board: BoardData) -> (BoardData, bool) {
                     changed = true;
                 }
             }
-            "trash_bin" | "caddy" | "journal" | "vault" | "decor" | "clock" => {
+            "trash_bin" | "caddy" | "journal" | "vault" | "decor" | "clock" | "mailbox" => {
                 let valid = item
                     .shelf_id
                     .as_ref()

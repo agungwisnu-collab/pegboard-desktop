@@ -7397,17 +7397,121 @@ body[data-theme="clay"] .player-vol-vknob { border-color: #c9625d; }
 body[data-theme="sketch"] .player-vol-vfill { background: #4f4338; }
 body[data-theme="sketch"] .player-vol-vknob { border-color: #362d25; }
 
-/* Bingkai Foto Polaroid (Menggantung di Tali Rami) */
+/* Bingkai Foto Polaroid (Auto Rasio Instax Mini / Square / Wide + Ukuran S/M/L + Penjepit Kayu 3D) */
 .card--polaroid {
+  --pol-scale: 1.32;
   cursor: grab;
-  width: calc(var(--note-size) * 44px * var(--board-scale, 1));
-  height: calc(var(--note-size) * 53px * var(--board-scale, 1));
+  width: calc(160px * var(--pol-scale) * var(--board-scale, 1));
+  height: calc(192px * var(--pol-scale) * var(--board-scale, 1));
   padding: 0;
   transform-origin: 50% 0%;
 }
 
+.card--polaroid[data-size="sm"] { --pol-scale: 1.05; }
+.card--polaroid[data-size="md"] { --pol-scale: 1.32; }
+.card--polaroid[data-size="lg"] { --pol-scale: 1.62; }
+
+/* Auto Rasio: Instax Mini (Portrait) */
+.card--polaroid[data-ratio="portrait"] {
+  width: calc(144px * var(--pol-scale) * var(--board-scale, 1));
+  height: calc(204px * var(--pol-scale) * var(--board-scale, 1));
+}
+
+/* Auto Rasio: Instax Wide (Landscape) */
+.card--polaroid[data-ratio="wide"] {
+  width: calc(208px * var(--pol-scale) * var(--board-scale, 1));
+  height: calc(174px * var(--pol-scale) * var(--board-scale, 1));
+}
+
 .card--polaroid.dragging {
   cursor: grabbing;
+}
+
+/* Penjepit Kayu Mini 3D (Clothespin) mencengkeram tali rami & tepi atas Polaroid */
+.polaroid-clip {
+  position: absolute;
+  top: -17px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 13px;
+  height: 31px;
+  z-index: 15;
+  border-radius: 3px 3px 2px 2px;
+  background: linear-gradient(90deg, #b88a50 0%, #e4c38e 42%, #cfa265 78%, #9d713c 100%);
+  border: 1px solid #6b4a22;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 224, 0.65),
+    2px 4px 7px rgba(34, 21, 10, 0.36);
+  pointer-events: none;
+}
+
+/* Pegas kawat logam kuningan di tengah penjepit */
+.polaroid-clip::before {
+  content: "";
+  position: absolute;
+  top: 46%;
+  left: -2px;
+  right: -2px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #f3e0ae 0%, #9b7a3c 55%, #5c451b 100%);
+  border: 0.5px solid #4a3512;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* Celah belahan kayu di ujung bawah penjepit */
+.polaroid-clip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  transform: translateX(-50%);
+  width: 1.5px;
+  height: 9px;
+  border-radius: 1px;
+  background: rgba(64, 41, 16, 0.55);
+}
+
+body[data-theme="pastel"] .polaroid-clip {
+  background: linear-gradient(90deg, #e09eb4 0%, #fad0de 46%, #e7a8be 100%);
+  border-color: #a86c80;
+}
+body[data-theme="zen"] .polaroid-clip {
+  background: linear-gradient(90deg, #c2a778 0%, #ebdab8 46%, #d1b586 100%);
+  border-color: #82693f;
+}
+body[data-theme="clay"] .polaroid-clip {
+  width: 15px;
+  border-radius: 7px 7px 5px 5px;
+  border: none;
+  background: linear-gradient(160deg, #f59c98 0%, #df746f 100%);
+  box-shadow: inset 2px 2px 3px rgba(255, 232, 230, 0.7), 2px 4px 8px rgba(34, 62, 84, 0.28);
+}
+body[data-theme="clay"] .polaroid-clip::before {
+  background: #fdf4d4;
+  border: none;
+}
+body[data-theme="sketch"] .polaroid-clip {
+  background: #e5d6b8;
+  border: 1.8px solid #473c32;
+  box-shadow: 2px 3px 0 rgba(54, 45, 37, 0.25);
+}
+
+/* Tombol aksi hanya muncul saat hover / is-hovered */
+.card--polaroid .note-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: rgba(44, 33, 23, 0.84);
+  border-radius: 999px;
+  padding: 2px 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
 }
 
 .card--polaroid:hover .note-actions,
@@ -7416,37 +7520,61 @@ body[data-theme="sketch"] .player-vol-vknob { border-color: #362d25; }
   pointer-events: auto;
 }
 
+.card--polaroid .note-actions .card-action-btn {
+  color: #faf4e6;
+}
+
 .polaroid-inner {
   width: 100%;
   height: 100%;
-  background: #fcfaf4;
-  border: 1px solid rgba(56, 44, 34, 0.16);
+  background: linear-gradient(170deg, #fffdf8 0%, #f7f1e5 100%);
+  border: 1px solid rgba(56, 44, 34, 0.18);
   border-radius: 4px;
-  padding: 8px 8px 10px;
+  padding: 8px 8px 14px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  box-shadow: var(--shadow-card);
+  gap: 7px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 8px 18px rgba(34, 22, 12, 0.24),
+    0 2px 4px rgba(34, 22, 12, 0.14);
   position: relative;
 }
 
 .polaroid-photo {
+  position: relative;
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   width: 100%;
   border-radius: 2px;
   overflow: hidden;
-  background: #e7dfd0;
-  border: 1px solid rgba(44, 33, 23, 0.12);
-  display: grid;
-  place-items: center;
+  background: #231e19;
+  border: 1px solid rgba(44, 33, 23, 0.18);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.polaroid-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 38%, rgba(0, 0, 0, 0.06) 100%);
+  pointer-events: none;
 }
 
 .polaroid-photo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 25%;
   display: block;
+}
+
+.card--polaroid[data-ratio="wide"] .polaroid-photo img {
+  object-position: center center;
 }
 
 .polaroid-empty {
@@ -7487,32 +7615,66 @@ body[data-theme="sketch"] .player-vol-vknob { border-color: #362d25; }
 }
 
 .polaroid-preview-frame {
-  width: 176px;
-  padding: 9px 9px 14px;
-  background: #fcfaf4;
+  width: 168px;
+  padding: 9px 9px 15px;
+  background: linear-gradient(170deg, #fffdf8 0%, #f7f1e5 100%);
   border: 1.5px solid rgba(56, 44, 34, 0.2);
   border-radius: 4px;
   box-shadow: 0 8px 20px rgba(44, 33, 23, 0.18);
   display: flex;
   flex-direction: column;
   gap: 8px;
+  transition: width 180ms ease;
+}
+
+.polaroid-preview-frame[data-ratio="portrait"] {
+  width: 144px;
+}
+
+.polaroid-preview-frame[data-ratio="wide"] {
+  width: 214px;
 }
 
 .polaroid-preview-photo {
+  position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
   border-radius: 2px;
   overflow: hidden;
-  background: #e7dfd0;
-  display: grid;
-  place-items: center;
+  background: #231e19;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.polaroid-preview-frame[data-ratio="portrait"] .polaroid-preview-photo {
+  aspect-ratio: 3 / 4;
+}
+
+.polaroid-preview-frame[data-ratio="wide"] .polaroid-preview-photo {
+  aspect-ratio: 4 / 3;
 }
 
 .polaroid-preview-photo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center 25%;
   display: block;
+}
+
+.polaroid-preview-frame[data-ratio="wide"] .polaroid-preview-photo img {
+  object-position: center center;
+}
+
+.polaroid-ratio-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted, #6f5a44);
+  background: rgba(140, 98, 57, 0.1);
+  border-radius: 999px;
+  padding: 3px 10px;
 }
 
 .polaroid-preview-empty {
@@ -8822,4 +8984,222 @@ body[data-theme="sketch"] .floating-alert-wrap[data-alert-style="pill"] .alert-a
 .card--player--bar .player-actions {
   top: 4px;
   right: 30px;
+}
+
+/* =========================================================
+   KOTAK SARAN CORNER BUTTON + 3-TAB MODAL
+   ========================================================= */
+#btn-corner-feedback {
+  position: relative;
+}
+
+.feedback-release-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #55b56a;
+  box-shadow: 0 0 0 1.5px #fff, 0 0 6px rgba(85, 181, 106, 0.85);
+  pointer-events: none;
+}
+
+@keyframes feedback-btn-pulse {
+  0%, 100% { transform: scale(1); }
+  35% { transform: scale(1.22) rotate(-8deg); }
+  65% { transform: scale(0.95) rotate(6deg); }
+}
+
+#btn-corner-feedback.is-sent-pulse {
+  animation: feedback-btn-pulse 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Mailbox 3-Tab Modal */
+.mailbox-modal-card {
+  width: min(500px, 94vw);
+  max-height: 84vh;
+}
+
+.mailbox-header {
+  align-items: flex-start;
+}
+
+.mailbox-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mailbox-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mailbox-tab-btn {
+  border: 1px solid rgba(140, 98, 57, 0.3);
+  background: rgba(255, 252, 245, 0.55);
+  color: var(--ink-muted, #5c4936);
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.mailbox-tab-btn.active {
+  background: #c96a4b;
+  border-color: #a84f33;
+  color: #fff;
+}
+
+.mailbox-body {
+  overflow-y: auto;
+  max-height: 66vh;
+}
+
+.mailbox-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mailbox-endpoint-bar {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(140, 98, 57, 0.08);
+  border: 1px dashed rgba(140, 98, 57, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mailbox-endpoint-bar.hidden {
+  display: none !important;
+}
+
+.mailbox-ep-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.mailbox-ep-row input {
+  flex: 1 1 auto;
+}
+
+.mailbox-send-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.mailbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.mailbox-empty {
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-muted, #6f5a44);
+  font-style: italic;
+  padding: 20px 10px;
+}
+
+.mailbox-status-item {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(255, 252, 245, 0.72);
+  border: 1px solid rgba(140, 98, 57, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mailbox-status-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mailbox-cat-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-muted, #6f5a44);
+}
+
+.mailbox-status-pill {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(140, 98, 57, 0.14);
+  color: #5c4328;
+}
+
+.mailbox-status-pill.is-progress {
+  background: rgba(217, 151, 40, 0.2);
+  color: #8f5c0c;
+}
+
+.mailbox-status-pill.is-released {
+  background: rgba(85, 181, 106, 0.22);
+  color: #2c6e3c;
+}
+
+.mailbox-status-msg {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink, #2c2117);
+  line-height: 1.38;
+}
+
+.mailbox-team-note {
+  font-size: 11px;
+  color: #46694e;
+  background: rgba(85, 181, 106, 0.12);
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin-top: 2px;
+}
+
+.mailbox-rank-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(255, 252, 245, 0.72);
+  border: 1px solid rgba(140, 98, 57, 0.22);
+}
+
+.mailbox-rank-medal {
+  flex: 0 0 28px;
+  font-size: 17px;
+  text-align: center;
+  font-weight: 800;
+}
+
+.mailbox-rank-name {
+  flex: 1 1 auto;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink, #2c2117);
+}
+
+.mailbox-rank-stats {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted, #6f5a44);
 }
