@@ -1,6 +1,6 @@
 [package]
 name = "pegboard-desktop"
-version = "0.2.0"
+version = "0.2.1"
 description = "Retro Pegboard Desktop MVP"
 authors = ["Pegboard Desktop"]
 edition = "2021"

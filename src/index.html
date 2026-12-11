@@ -892,6 +892,43 @@
     </div>
   </div>
 
+  <!-- Modal Tambah / Edit Catatan Tanggal Kalender + Reminder -->
+  <div id="cal-note-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cal-note-modal-title">
+    <form id="cal-note-form" class="modal-card modal-card--sm">
+      <header class="modal-header">
+        <h2 id="cal-note-modal-title">📝 Catatan Tanggal Kalender</h2>
+        <button id="cal-note-close" type="button" class="icon-btn" aria-label="Tutup">×</button>
+      </header>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="field-label" for="cal-note-date">Tanggal</label>
+          <input id="cal-note-date" class="text-input" type="date" required />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="cal-note-text">Isi Catatan / Agenda</label>
+          <textarea id="cal-note-text" class="text-input" rows="3" maxlength="300" placeholder="Mis. Kirim invoice &amp; follow-up vendor..." required></textarea>
+        </div>
+        <div class="setting-group">
+          <div class="setting-row-head">
+            <span class="field-label">🔔 Pengingat Jam (Opsional)</span>
+            <label class="setting-toggle">
+              <input id="cal-note-reminder" type="checkbox" />
+              <span>Ingatkan</span>
+            </label>
+          </div>
+          <input id="cal-note-time" class="text-input" type="time" value="09:00" style="margin-top: 6px;" />
+        </div>
+      </div>
+      <footer class="modal-footer">
+        <button id="cal-note-delete" type="button" class="btn-danger-sm hidden">Hapus</button>
+        <div class="modal-footer-right">
+          <button id="cal-note-cancel" type="button" class="btn-secondary">Batal</button>
+          <button type="submit" class="btn-primary">Simpan</button>
+        </div>
+      </footer>
+    </form>
+  </div>
+
   <!-- Floating Always-On-Top Notification Banner (Notch / Dynamic Island Pill via overlay) -->
   <div id="floating-alert-wrap" class="floating-alert-wrap hidden" data-alert-style="notch" role="alertdialog" aria-live="assertive" aria-labelledby="floating-alert-desc">
     <div class="floating-alert-bar">

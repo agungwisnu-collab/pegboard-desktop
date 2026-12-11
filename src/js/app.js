@@ -146,6 +146,20 @@
   const mailboxRankListEl = document.getElementById("mailbox-rank-list");
   const mailboxRefreshStatusBtn = document.getElementById("mailbox-refresh-status");
   const mailboxRefreshRankBtn = document.getElementById("mailbox-refresh-rank");
+
+  // Calendar Manual Note + Reminder Modal
+  const calNoteBackdropEl = document.getElementById("cal-note-backdrop");
+  const calNoteFormEl = document.getElementById("cal-note-form");
+  const calNoteTitleEl = document.getElementById("cal-note-modal-title");
+  const calNoteCloseBtn = document.getElementById("cal-note-close");
+  const calNoteCancelBtn = document.getElementById("cal-note-cancel");
+  const calNoteDeleteBtn = document.getElementById("cal-note-delete");
+  const calNoteDateEl = document.getElementById("cal-note-date");
+  const calNoteTextEl = document.getElementById("cal-note-text");
+  const calNoteReminderEl = document.getElementById("cal-note-reminder");
+  const calNoteTimeEl = document.getElementById("cal-note-time");
+  let calNoteModalState = null;
+  const calNoteFiredKeys = new Set();
   const btnOpenDecorGallery = document.getElementById("btn-open-decor-gallery");
   const btnAddPolaroid = document.getElementById("btn-add-polaroid");
   const polaroidBackdropEl = document.getElementById("polaroid-backdrop");
@@ -3298,6 +3312,133 @@
     }
   }
 
+  const CAL_MARKER_RING_SVG =
+    '<svg class="cal-marker-ring" viewBox="0 0 42 32" preserveAspectRatio="none" aria-hidden="true"><path d="M23 3.2C11.4 2.4 3.2 8.8 3.6 16.4c.4 7.8 9.2 12.6 19.6 12.2 9.8-.4 16.4-6.2 15.8-13.4-.6-6.9-7.8-11.2-17.8-10.6-3.2.2-6.1.9-8.3 2.1"/></svg>';
+
+  function openCalNoteModalFromUI(calId, dateYmd, noteId = null) {
+    if (hasTauri() && !IS_OVERLAY) {
+      window.__TAURI__.core
+        .invoke("open_overlay", { action: { kind: "cal-note", calId, date: dateYmd, noteId } })
+        .catch(() => {});
+    } else {
+      openCalNoteModal(calId, dateYmd, noteId);
+    }
+  }
+
+  function openCalNoteModal(calId, dateYmd, noteId = null) {
+    const cal = board.items.find((it) => it.id === calId && it.type === "calendar")
+      || board.items.find((it) => it.type === "calendar");
+    if (!cal) {
+      maybeAutoReturnToWallpaper();
+      return;
+    }
+    const notes = Array.isArray(cal.calendarNotes) ? cal.calendarNotes : [];
+    const existing = noteId ? notes.find((n) => n.id === noteId) : null;
+    calNoteModalState = {
+      calId: cal.id,
+      noteId: existing ? existing.id : null,
+    };
+    if (calNoteTitleEl) {
+      calNoteTitleEl.textContent = existing ? "📝 Edit Catatan Tanggal" : "📝 Tambah Catatan Tanggal";
+    }
+    if (calNoteDateEl) {
+      calNoteDateEl.value = (existing && existing.date) || dateYmd || toYmd(new Date());
+    }
+    if (calNoteTextEl) {
+      calNoteTextEl.value = (existing && existing.text) || "";
+    }
+    if (calNoteReminderEl) {
+      calNoteReminderEl.checked = Boolean(existing && existing.reminder);
+    }
+    if (calNoteTimeEl) {
+      calNoteTimeEl.value = (existing && existing.time) || "09:00";
+    }
+    if (calNoteDeleteBtn) {
+      calNoteDeleteBtn.classList.toggle("hidden", !existing);
+    }
+    if (calNoteBackdropEl) calNoteBackdropEl.classList.remove("hidden");
+    if (calNoteTextEl) calNoteTextEl.focus();
+  }
+
+  function closeCalNoteModal() {
+    if (calNoteBackdropEl) calNoteBackdropEl.classList.add("hidden");
+    calNoteModalState = null;
+    maybeAutoReturnToWallpaper();
+  }
+
+  function handleCalNoteSubmit(e) {
+    e.preventDefault();
+    if (!calNoteModalState) return;
+    const cal = board.items.find((it) => it.id === calNoteModalState.calId && it.type === "calendar");
+    if (!cal) return;
+    if (!Array.isArray(cal.calendarNotes)) cal.calendarNotes = [];
+
+    const date = (calNoteDateEl && calNoteDateEl.value) || toYmd(new Date());
+    const text = (calNoteTextEl && calNoteTextEl.value.trim()) || "";
+    const reminder = Boolean(calNoteReminderEl && calNoteReminderEl.checked);
+    const time = reminder && calNoteTimeEl && calNoteTimeEl.value ? calNoteTimeEl.value : undefined;
+    if (!text) return;
+
+    if (calNoteModalState.noteId) {
+      const existing = cal.calendarNotes.find((n) => n.id === calNoteModalState.noteId);
+      if (existing) {
+        existing.date = date;
+        existing.text = text;
+        existing.reminder = reminder;
+        existing.time = time;
+      }
+    } else {
+      cal.calendarNotes.push({
+        id: generateId("cn"),
+        date,
+        text,
+        time,
+        reminder,
+        done: false,
+      });
+    }
+    calSelectedDate = date;
+    closeCalNoteModal();
+    renderBoard(false);
+    saveBoardData();
+    showToast(reminder && time ? `📝 Catatan ${date} disimpan (🔔 ${time})` : `📝 Catatan ${date} disimpan`);
+  }
+
+  function deleteCalNoteById(calId, noteId) {
+    const cal = board.items.find((it) => it.id === calId && it.type === "calendar");
+    if (!cal || !Array.isArray(cal.calendarNotes)) return;
+    cal.calendarNotes = cal.calendarNotes.filter((n) => n.id !== noteId);
+    renderBoard(false);
+    saveBoardData();
+    showToast("Catatan tanggal dihapus");
+  }
+
+  function checkCalendarNoteReminders() {
+    if (IS_OVERLAY || !board) return;
+    const now = new Date();
+    const todayYmd = toYmd(now);
+    const hmStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+
+    for (const item of board.items) {
+      if (item.type !== "calendar" || !Array.isArray(item.calendarNotes)) continue;
+      for (const note of item.calendarNotes) {
+        if (!note.reminder || !note.time || note.done) continue;
+        if (note.date !== todayYmd || note.time !== hmStr) continue;
+        const fireKey = `${note.id}:${todayYmd}:${hmStr}`;
+        if (calNoteFiredKeys.has(fireKey)) continue;
+        calNoteFiredKeys.add(fireKey);
+        playFlipClockChime();
+        showFloatingAlertPopup({
+          icon: "📅",
+          title: "Pengingat Kalender",
+          desc: note.text || "Catatan Kalender",
+          time: note.time,
+          allowSnooze: true,
+        });
+      }
+    }
+  }
+
   function createCalendarElement(item) {
     const calMode = item.calendarMode || "month"; // "month" | "week" | "today"
     const cr = getItemPxRect(item);
@@ -3566,6 +3707,12 @@
         const numSpan = document.createElement("span");
         numSpan.className = "cal-day-num";
         numSpan.textContent = String(cellDate.getDate());
+        const calNotesArr = Array.isArray(item.calendarNotes) ? item.calendarNotes : [];
+        const hasManualNote = calNotesArr.some((n) => n.date === ymd);
+        if (hasManualNote) {
+          btn.classList.add("has-manual-note");
+          numSpan.insertAdjacentHTML("beforeend", CAL_MARKER_RING_SVG);
+        }
         btn.appendChild(numSpan);
 
         const dayInfo = eventMap.get(ymd);
@@ -3598,6 +3745,16 @@
         : calEvents.filter((ev) => eventDateKey(ev) >= todayKey)
       : [];
 
+    const allCalNotes = Array.isArray(item.calendarNotes) ? item.calendarNotes : [];
+    const filteredNotes = (calSelectedDate
+      ? allCalNotes.filter((n) => n.date === calSelectedDate)
+      : allCalNotes.filter((n) => n.date >= todayKey)
+    ).slice().sort((a, b) => {
+      if (a.date !== b.date) return a.date.localeCompare(b.date);
+      return String(a.time || "99:99").localeCompare(String(b.time || "99:99"));
+    });
+    const totalAgendaCount = filtered.length + filteredNotes.length;
+
     // Agenda list (scrollable via WM_MOUSEWHEEL & tombol ▲ ▼)
     const agendaEl = document.createElement("div");
     agendaEl.className = "cal-agenda";
@@ -3611,26 +3768,42 @@
     agendaTitleWrap.className = "cal-agenda-title-wrap";
     const agendaLabel = document.createElement("span");
     agendaLabel.className = "cal-agenda-title";
-    agendaLabel.textContent =
-      calSelectedDate === todayKey
-        ? "Agenda Hari Ini"
-        : calSelectedDate
-        ? `Agenda ${calSelectedDate}`
-        : "Agenda Mendatang";
+    if (calSelectedDate === todayKey) {
+      agendaLabel.textContent = "Hari Ini";
+    } else if (calSelectedDate) {
+      const parts = calSelectedDate.split("-");
+      const dNum = Number(parts[2] || 1);
+      const mIdx = Math.max(0, Math.min(11, Number(parts[1] || 1) - 1));
+      agendaLabel.textContent = `${dNum} ${MONTH_NAMES_ID[mIdx] || ""}`.trim();
+    } else {
+      agendaLabel.textContent = "Mendatang";
+    }
     agendaTitleWrap.appendChild(agendaLabel);
 
-    if (googleAuth.connected && filtered.length > 0) {
+    if (totalAgendaCount > 0) {
       const countPill = document.createElement("span");
       countPill.className = "cal-agenda-count";
-      countPill.textContent = String(filtered.length);
-      countPill.title = `${filtered.length} agenda`;
+      countPill.textContent = String(totalAgendaCount);
+      countPill.title = `${totalAgendaCount} agenda`;
       agendaTitleWrap.appendChild(countPill);
     }
 
     const agendaActions = document.createElement("div");
     agendaActions.className = "cal-agenda-actions";
 
-    if (googleAuth.connected && filtered.length > 2) {
+    const addNoteBtn = document.createElement("button");
+    addNoteBtn.type = "button";
+    addNoteBtn.className = "cal-add-note-btn";
+    addNoteBtn.textContent = "+ Catatan";
+    addNoteBtn.title = "Tambah catatan & pengingat pada tanggal ini";
+    addNoteBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+    addNoteBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openCalNoteModalFromUI(item.id, calSelectedDate || todayKey, null);
+    });
+    agendaActions.appendChild(addNoteBtn);
+
+    if (totalAgendaCount > 2) {
       const upBtn = document.createElement("button");
       upBtn.type = "button";
       upBtn.className = "cal-mini-btn";
@@ -3689,22 +3862,104 @@
     agendaHead.appendChild(agendaTitleWrap);
     agendaHead.appendChild(agendaActions);
 
-    if (!googleAuth.connected) {
-      const box = document.createElement("div");
-      box.className = "cal-connect-box";
-      box.innerHTML = `<span>Hubungkan Google Calendar untuk menampilkan jadwal &amp; tombol Join Meet.</span>`;
-      const connectBtn = document.createElement("button");
-      connectBtn.type = "button";
-      connectBtn.className = "btn-primary btn-sm";
-      connectBtn.textContent = "Hubungkan Google";
-      connectBtn.addEventListener("click", (e) => {
+    // Render Catatan Manual Lokal untuk tanggal terpilih (tetap jalan walau belum login Google Calendar!)
+    for (const note of filteredNotes) {
+      const row = document.createElement("div");
+      row.className = `cal-event-item cal-event-item--note${note.done ? " is-done" : ""}`;
+      row.title = `${note.date}${note.time ? " " + note.time : ""} — ${note.text}`;
+
+      const chk = document.createElement("input");
+      chk.type = "checkbox";
+      chk.className = "cal-note-check";
+      chk.checked = Boolean(note.done);
+      chk.title = "Tandai selesai";
+      chk.addEventListener("pointerdown", (e) => e.stopPropagation());
+      chk.addEventListener("change", (e) => {
         e.stopPropagation();
-        startGoogleLogin();
+        note.done = chk.checked;
+        row.classList.toggle("is-done", note.done);
+        saveBoardData();
       });
-      box.appendChild(connectBtn);
-      agendaEl.appendChild(box);
+
+      const info = document.createElement("div");
+      info.className = "cal-event-info";
+
+      const datePrefix = !calSelectedDate ? `${note.date.slice(5)} ` : "";
+      if ((note.reminder && note.time) || datePrefix) {
+        const timeEl = document.createElement("span");
+        timeEl.className = "cal-event-time";
+        timeEl.textContent = note.reminder && note.time
+          ? `${datePrefix}🔔 ${note.time}`
+          : datePrefix.trim();
+        info.appendChild(timeEl);
+      }
+
+      const titleEl = document.createElement("span");
+      titleEl.className = "cal-event-title";
+      titleEl.textContent = note.text;
+
+      info.appendChild(titleEl);
+      info.title = "Klik untuk edit catatan";
+      info.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openCalNoteModalFromUI(item.id, note.date, note.id);
+      });
+
+      const actWrap = document.createElement("div");
+      actWrap.className = "cal-note-row-actions";
+
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "cal-note-act-btn cal-note-act-btn--edit";
+      editBtn.dataset.calId = item.id;
+      editBtn.dataset.noteDate = note.date;
+      editBtn.dataset.noteId = note.id;
+      editBtn.title = "Edit catatan";
+      editBtn.textContent = "✎";
+      editBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+      editBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openCalNoteModalFromUI(item.id, note.date, note.id);
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "cal-note-act-btn cal-note-act-btn--del";
+      delBtn.title = "Hapus catatan";
+      delBtn.textContent = "×";
+      delBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+      delBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        deleteCalNoteById(item.id, note.id);
+      });
+
+      actWrap.appendChild(editBtn);
+      actWrap.appendChild(delBtn);
+
+      row.appendChild(chk);
+      row.appendChild(info);
+      row.appendChild(actWrap);
+      agendaEl.appendChild(row);
+    }
+
+    if (!googleAuth.connected) {
+      if (filteredNotes.length === 0) {
+        const box = document.createElement("div");
+        box.className = "cal-connect-box";
+        box.innerHTML = `<span>Klik <strong>+ Catatan</strong> untuk catat di tanggal, atau hubungkan Google Calendar.</span>`;
+        const connectBtn = document.createElement("button");
+        connectBtn.type = "button";
+        connectBtn.className = "btn-primary btn-sm";
+        connectBtn.textContent = "Hubungkan Google";
+        connectBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          startGoogleLogin();
+        });
+        box.appendChild(connectBtn);
+        agendaEl.appendChild(box);
+      }
     } else {
-      if (filtered.length === 0) {
+      if (filtered.length === 0 && filteredNotes.length === 0) {
         const empty = document.createElement("div");
         empty.className = "cal-empty";
         empty.textContent = calLoading
@@ -7209,6 +7464,7 @@
     if (document.body.classList.contains("wallpaper-mode") && lastHoverPos) {
       lastHoveredCard = null;
       lastHoveredTask = null;
+      lastHoveredCalNote = null;
       lastHoveredPin = null;
       updateWallpaperHover(lastHoverPos.x, lastHoverPos.y);
     }
@@ -8371,6 +8627,19 @@
   async function triggerAutoEditAction(targetEl) {
     if (!hasTauri() || IS_OVERLAY || !targetEl) return;
 
+    const calEditBtn = targetEl.closest(".cal-note-act-btn--edit");
+    if (calEditBtn && calEditBtn.dataset.calId && calEditBtn.dataset.noteId) {
+      await window.__TAURI__.core.invoke("open_overlay", {
+        action: {
+          kind: "cal-note",
+          calId: calEditBtn.dataset.calId,
+          date: calEditBtn.dataset.noteDate || null,
+          noteId: calEditBtn.dataset.noteId,
+        },
+      }).catch(() => {});
+      return;
+    }
+
     const dockEditBtn = targetEl.closest(".dock-keycap-edit");
     if (dockEditBtn && dockEditBtn.dataset.dockId && dockEditBtn.dataset.shortcutId) {
       await window.__TAURI__.core.invoke("open_overlay", {
@@ -8451,6 +8720,7 @@
     if (polaroidBackdropEl) polaroidBackdropEl.classList.add("hidden");
     if (clockBackdropEl) clockBackdropEl.classList.add("hidden");
     if (mailboxBackdropEl) mailboxBackdropEl.classList.add("hidden");
+    if (calNoteBackdropEl) calNoteBackdropEl.classList.add("hidden");
     if (floatingAlertWrapEl) floatingAlertWrapEl.classList.add("hidden");
     if (wbInlineAddBackdropEl) wbInlineAddBackdropEl.classList.add("hidden");
 
@@ -8502,6 +8772,9 @@
       case "mailbox":
         openMailboxModal();
         break;
+      case "cal-note":
+        openCalNoteModal(action.calId || null, action.date || null, action.noteId || null);
+        break;
       case "alert":
         showFloatingAlertPopup(action);
         break;
@@ -8513,6 +8786,7 @@
   // Virtual hover di Wallpaper Mode (karena WorkerW tidak menerima CSS :hover bawaan Windows)
   let lastHoveredCard = null;
   let lastHoveredTask = null;
+  let lastHoveredCalNote = null;
   let lastHoveredPin = null;
   let lastHoveredKeycapWrap = null;
   let lastHoverPos = null;
@@ -8525,6 +8799,7 @@
     }
     let card = el ? el.closest(".card") : null;
     const task = el ? el.closest(".wb-task-item") : null;
+    const calNote = el ? el.closest(".cal-event-item--note") : null;
     let pin = el ? el.closest(".string-pin") : null;
     const keycapWrap = el ? el.closest(".dock-keycap-wrap") : null;
 
@@ -8571,6 +8846,11 @@
       if (lastHoveredTask) lastHoveredTask.classList.remove("is-hovered");
       if (task) task.classList.add("is-hovered");
       lastHoveredTask = task;
+    }
+    if (calNote !== lastHoveredCalNote) {
+      if (lastHoveredCalNote) lastHoveredCalNote.classList.remove("is-hovered");
+      if (calNote) calNote.classList.add("is-hovered");
+      lastHoveredCalNote = calNote;
     }
     if (pin !== lastHoveredPin) {
       if (lastHoveredPin) lastHoveredPin.classList.remove("is-hovered");
@@ -8818,6 +9098,25 @@
   if (mailboxSendFormEl) mailboxSendFormEl.addEventListener("submit", handleMailboxSubmit);
   if (mailboxRefreshStatusBtn) mailboxRefreshStatusBtn.addEventListener("click", () => refreshMailboxBoard(false));
   if (mailboxRefreshRankBtn) mailboxRefreshRankBtn.addEventListener("click", () => refreshMailboxBoard(false));
+
+  // Wire Calendar Note + Reminder Modal events
+  if (calNoteFormEl) calNoteFormEl.addEventListener("submit", handleCalNoteSubmit);
+  if (calNoteCloseBtn) calNoteCloseBtn.addEventListener("click", closeCalNoteModal);
+  if (calNoteCancelBtn) calNoteCancelBtn.addEventListener("click", closeCalNoteModal);
+  if (calNoteBackdropEl) {
+    calNoteBackdropEl.addEventListener("click", (e) => {
+      if (e.target === calNoteBackdropEl) closeCalNoteModal();
+    });
+  }
+  if (calNoteDeleteBtn) {
+    calNoteDeleteBtn.addEventListener("click", () => {
+      if (calNoteModalState && calNoteModalState.calId && calNoteModalState.noteId) {
+        const { calId, noteId } = calNoteModalState;
+        deleteCalNoteById(calId, noteId);
+        closeCalNoteModal();
+      }
+    });
+  }
   if (btnOpenDecorGallery) {
     btnOpenDecorGallery.addEventListener("click", () => {
       closeCaddyPopover(false);
@@ -9596,7 +9895,10 @@
             await window.__TAURI__.event.listen("mailbox-sent-fx", () => {
               triggerMailboxSentFx();
             });
-            setInterval(tickFlipClocks, 1000);
+            setInterval(() => {
+              tickFlipClocks();
+              checkCalendarNoteReminders();
+            }, 1000);
           }
 
           await window.__TAURI__.event.listen("google-auth-changed", (event) => {

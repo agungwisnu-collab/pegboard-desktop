@@ -180,6 +180,21 @@ pub struct ClockAlarm {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct CalendarNote {
+    pub id: String,
+    /// Format "YYYY-MM-DD"
+    pub date: String,
+    pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time: Option<String>,
+    #[serde(default)]
+    pub reminder: bool,
+    #[serde(default)]
+    pub done: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BoardItem {
     pub id: String,
     #[serde(rename = "type")]
@@ -198,6 +213,8 @@ pub struct BoardItem {
     pub decor_state: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub calendar_mode: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calendar_notes: Option<Vec<CalendarNote>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player_mode: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -309,6 +326,7 @@ pub fn default_board() -> BoardData {
                 decor_kind: None,
                 decor_state: None,
                 calendar_mode: None,
+                calendar_notes: None,
                 player_mode: None,
                 alarm_time: None,
                 alarm_label: None,
@@ -345,6 +363,7 @@ pub fn default_board() -> BoardData {
                 decor_kind: None,
                 decor_state: None,
                 calendar_mode: None,
+                calendar_notes: None,
                 player_mode: None,
                 alarm_time: None,
                 alarm_label: None,
@@ -381,6 +400,7 @@ pub fn default_board() -> BoardData {
                 decor_kind: None,
                 decor_state: None,
                 calendar_mode: None,
+                calendar_notes: None,
                 player_mode: None,
                 alarm_time: None,
                 alarm_label: None,
@@ -417,6 +437,7 @@ pub fn default_board() -> BoardData {
                 decor_kind: None,
                 decor_state: None,
                 calendar_mode: None,
+                calendar_notes: None,
                 player_mode: None,
                 alarm_time: None,
                 alarm_label: None,
@@ -508,6 +529,7 @@ fn migrate_if_needed(mut board: BoardData) -> (BoardData, bool) {
             decor_kind: None,
             decor_state: None,
             calendar_mode: None,
+            calendar_notes: None,
             player_mode: None,
             alarm_time: None,
             alarm_label: None,

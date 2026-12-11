@@ -1,6 +1,6 @@
 {
   "name": "pegboard-desktop",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Retro Pegboard Desktop - Interactive Pegboard MVP",
   "scripts": {

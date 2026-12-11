@@ -9203,3 +9203,190 @@ body[data-theme="sketch"] .floating-alert-wrap[data-alert-style="pill"] .alert-a
   font-weight: 700;
   color: var(--ink-muted, #6f5a44);
 }
+
+/* =========================================================
+   CALENDAR MANUAL NOTES: HAND-DRAWN MARKER RING & AGENDA CARDS
+   ========================================================= */
+.cal-day {
+  position: relative;
+}
+
+.cal-day-num {
+  position: relative;
+}
+
+.cal-marker-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 28px;
+  height: 24px;
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
+}
+
+.cal-marker-ring path {
+  fill: none;
+  stroke: #d96b43;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+}
+
+.cal-day.is-today .cal-marker-ring,
+.cal-day.is-selected .cal-marker-ring {
+  width: 31px;
+  height: 27px;
+}
+
+.cal-day.is-today .cal-marker-ring path,
+.cal-day.is-selected .cal-marker-ring path {
+  stroke: #e5a93c;
+  opacity: 0.96;
+}
+
+body[data-theme="pastel"] .cal-marker-ring path { stroke: #e37ba0; }
+body[data-theme="zen"] .cal-marker-ring path { stroke: #c4843b; }
+body[data-theme="clay"] .cal-marker-ring path { stroke: #eb7c77; stroke-width: 2.6; }
+body[data-theme="sketch"] .cal-marker-ring path { stroke: #b84a2c; stroke-width: 2.2; }
+
+.cal-add-note-btn {
+  border: 1px solid rgba(201, 106, 75, 0.48);
+  background: rgba(201, 106, 75, 0.13);
+  color: #a6492b;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 110ms ease, transform 90ms ease;
+}
+
+.cal-add-note-btn:hover {
+  background: rgba(201, 106, 75, 0.24);
+}
+
+.cal-add-note-btn:active {
+  transform: scale(0.95);
+}
+
+body[data-theme="pastel"] .cal-add-note-btn {
+  border-color: rgba(186, 112, 152, 0.48);
+  background: rgba(235, 166, 198, 0.24);
+  color: #7d3e60;
+}
+body[data-theme="zen"] .cal-add-note-btn {
+  border-color: rgba(154, 116, 62, 0.45);
+  background: rgba(186, 146, 86, 0.18);
+  color: #6b4b1e;
+}
+body[data-theme="clay"] .cal-add-note-btn {
+  border: none;
+  background: #f59c98;
+  color: #fff;
+}
+body[data-theme="sketch"] .cal-add-note-btn {
+  border: 1.5px solid #473c32;
+  background: #efe3c8;
+  color: #362d25;
+}
+
+.cal-event-item--note {
+  border-left: 3.5px solid #d98d36 !important;
+  background: rgba(246, 224, 178, 0.26);
+  align-items: flex-start;
+  padding: 6px 8px;
+}
+
+.cal-event-item--note .cal-event-info {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.cal-event-item--note .cal-event-title {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  word-break: break-word;
+  line-height: 1.35;
+}
+
+.cal-event-item--note .cal-note-check {
+  margin-top: 2px;
+}
+
+.cal-event-item--note.is-done {
+  opacity: 0.58;
+}
+
+.cal-event-item--note.is-done .cal-event-title {
+  text-decoration: line-through;
+}
+
+.cal-note-check {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  margin: 0 2px 0 0;
+  accent-color: #c96a4b;
+  cursor: pointer;
+}
+
+.cal-note-badge {
+  flex: 0 0 auto;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(217, 141, 54, 0.2);
+  color: #8a5314;
+  white-space: nowrap;
+}
+
+.cal-note-row-actions {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 130ms ease;
+}
+
+.cal-event-item--note:hover .cal-note-row-actions,
+.cal-event-item--note.is-hovered .cal-note-row-actions,
+.cal-event-item--note:focus-within .cal-note-row-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cal-note-act-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted, #6f5a44);
+  font-size: 12px;
+  line-height: 1;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.cal-note-act-btn:hover {
+  background: rgba(140, 98, 57, 0.16);
+  color: var(--ink, #2c2117);
+}
+
+.cal-note-act-btn--del:hover {
+  color: #b54524;
+  background: rgba(181, 69, 36, 0.14);
+}
