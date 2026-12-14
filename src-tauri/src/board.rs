@@ -49,6 +49,22 @@ fn default_alert_style() -> String {
     "notch".to_string()
 }
 
+fn default_living_notch() -> bool {
+    true
+}
+
+fn default_living_notch_visibility() -> String {
+    "auto".to_string()
+}
+
+fn default_living_notch_idle_mode() -> String {
+    "thin".to_string()
+}
+
+fn default_notch_theme_mode() -> String {
+    "theme".to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BoardSettings {
@@ -56,6 +72,14 @@ pub struct BoardSettings {
     pub theme: String,
     #[serde(default = "default_alert_style")]
     pub alert_style: String,
+    #[serde(default = "default_living_notch")]
+    pub living_notch: bool,
+    #[serde(default = "default_living_notch_visibility")]
+    pub living_notch_visibility: String,
+    #[serde(default = "default_living_notch_idle_mode")]
+    pub living_notch_idle_mode: String,
+    #[serde(default = "default_notch_theme_mode")]
+    pub notch_theme_mode: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub feedback_endpoint: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -83,6 +107,10 @@ impl Default for BoardSettings {
         Self {
             theme: default_theme(),
             alert_style: default_alert_style(),
+            living_notch: default_living_notch(),
+            living_notch_visibility: default_living_notch_visibility(),
+            living_notch_idle_mode: default_living_notch_idle_mode(),
+            notch_theme_mode: default_notch_theme_mode(),
             feedback_endpoint: None,
             feedback_author: None,
             note_size: default_note_size(),
@@ -137,12 +165,24 @@ pub struct StringLine {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SubTask {
+    pub id: String,
+    pub text: String,
+    pub done: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct TodoTask {
     pub id: String,
     pub text: String,
     pub done: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub due_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub priority: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subtasks: Option<Vec<SubTask>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -203,6 +243,8 @@ pub struct BoardItem {
     pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tasks: Option<Vec<TodoTask>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sort_mode: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pages: Option<Vec<JournalPage>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -307,18 +349,24 @@ pub fn default_board() -> BoardData {
                         text: "Klik + Alat di kanan bawah untuk tambah widget & dekorasi".into(),
                         done: false,
                         due_at: None,
+                        priority: None,
+                        subtasks: None,
                     },
                     TodoTask {
                         id: "t2".into(),
                         text: "Buka ⚙ Pengaturan untuk ganti tema pegboard & autostart".into(),
                         done: false,
                         due_at: None,
+                        priority: None,
+                        subtasks: None,
                     },
                     TodoTask {
                         id: "t3".into(),
                         text: "Drag pin tali rami atau geser papan rak kayu sesuai selera".into(),
                         done: false,
                         due_at: None,
+                        priority: None,
+                        subtasks: None,
                     },
                 ]),
                 pages: None,
@@ -327,6 +375,7 @@ pub fn default_board() -> BoardData {
                 decor_state: None,
                 calendar_mode: None,
                 calendar_notes: None,
+                sort_mode: None,
                 player_mode: None,
                 alarm_time: None,
                 alarm_label: None,
@@ -364,6 +413,7 @@ pub fn default_board() -> BoardData {
                 decor_state: None,
                 calendar_mode: None,
                 calendar_notes: None,
+                sort_mode: None,
                 player_mode: None,
                 alarm_time: None,
                 alarm_label: None,
@@ -391,6 +441,69 @@ pub fn default_board() -> BoardData {
                 box_rect: None,
             },
             BoardItem {
+                id: "guide_book".into(),
+                item_type: "journal".into(),
+                title: Some("Panduan Cepat".into()),
+                tasks: None,
+                pages: Some(vec![
+                    JournalPage {
+                        id: "gp1".into(),
+                        title: "1. Selamat Datang & Tata Papan".into(),
+                        content: "Selamat datang di Retro Pegboard Desktop!\n\n• Geser Widget: Drag dari bagian header widget atau papan rak kayu untuk memindahkan posisi.\n• + Alat (Kanan Bawah): Tambah To-Do List, Kalender, Audio Player, App Dock, Flip Clock, Brankas, Buku Jurnal, Polaroid & Dekorasi.\n• 🗑 Bin (Kanan Bawah): Lihat & pulihkan item yang dihapus.\n• ⚙ Pengaturan: Ganti 6 tema (termasuk Midnight Dark), atur grid, autostart, dan cek pembaruan otomatis.\n\nTips: Setelah hafal, buku panduan ini bebas dihapus — dan selalu bisa dibuka lagi di ⚙ Pengaturan → Sistem & Integrasi!".into(),
+                        updated_at: String::new(),
+                    },
+                    JournalPage {
+                        id: "gp2".into(),
+                        title: "2. To-Do, Prioritas & Sub-Tugas".into(),
+                        content: "• Tambah Cepat: Klik kolom '+ Tambah to-do...' di bawah papan To-Do. Klik tombol • untuk pilih Prioritas (▲ Tinggi, = Sedang, ▼ Rendah) dan 🕒 untuk Reminder jam.\n• Pengurutan: Klik tombol '↕ Manual' di header To-Do untuk beralih antara Manual (drag-drop), Prioritas, atau Tenggat.\n• Sub-Tugas (Checklist): Hover tugas → klik ✎ → tambahkan sub-tugas (+ Sub).\n• Accordion Sub-Tugas: Klik baris tugas untuk buka/tutup daftar sub-tugas; klik tepat di kotak centang untuk menandai tugas utama selesai.".into(),
+                        updated_at: String::new(),
+                    },
+                    JournalPage {
+                        id: "gp3".into(),
+                        title: "3. Living Dynamic Notch (3 Tab)".into(),
+                        content: "Arahkan kursor ke tepi atas tengah layar saat bekerja di Chrome / VS Code / Office (tanpa perlu minimize!):\n\n• Tab Utama: Kontrol musik live (⏮ ▶ ⏭), tambah To-Do cepat 1 baris, dan lihat agenda berikutnya + tombol 1-klik Join Meet.\n• Tab Tugas: Lihat & centang langsung 5 tugas prioritas teratas.\n• Tab Fokus: Jalankan Timer Pomodoro (5m / 15m / 25m / 45m) & cek alarm aktif.\n• Pintar & Tenang: Notch otomatis sembunyi saat melihat Desktop atau menonton video Fullscreen. Ubah gaya (Garis Tipis / Jam / Stealth Dark) di ⚙ Pengaturan → Notch & Notifikasi.".into(),
+                        updated_at: String::new(),
+                    },
+                    JournalPage {
+                        id: "gp4".into(),
+                        title: "4. Shortcut, Kalender & Kotak Saran".into(),
+                        content: "• Ctrl + Alt + V : Buka cepat Mini Password Vault (terenkripsi AES-256-GCM, clipboard auto-clear 30 detik) dari jendela mana saja.\n• Kalender & Catatan: Hubungkan Google Calendar di Pengaturan untuk agenda & alert H-5 menit. Klik '+ Catatan' untuk catatan tanggal + pengingat dengan tanda lingkaran spidol.\n• Kotak Kritik & Saran (✉️): Kirim ide fitur atau laporan bug langsung ke tim — Anda akan mendapat notifikasi 🎉 khusus begitu ide Anda dirilis!".into(),
+                        updated_at: String::new(),
+                    },
+                ]),
+                shortcuts: None,
+                decor_kind: None,
+                decor_state: None,
+                calendar_mode: None,
+                calendar_notes: None,
+                sort_mode: None,
+                player_mode: None,
+                alarm_time: None,
+                alarm_label: None,
+                alarm_enabled: None,
+                alarms: None,
+                timer_end_ms: None,
+                timer_label: None,
+                password_hash: None,
+                text: None,
+                image_data: None,
+                polaroid_size: None,
+                polaroid_ratio: None,
+                done: None,
+                color: Some("guide".into()),
+                string_id: None,
+                t: None,
+                shelf_id: Some("sh1".into()),
+                shelf_offset: None,
+                shelf_order: Some(0),
+                journal_offset: None,
+                created_at: None,
+                updated_at: None,
+                slot: Slot { col: 28, row: 21 },
+                span: Span { w: 1, h: 1 },
+                box_rect: None,
+            },
+            BoardItem {
                 id: "n1".into(),
                 item_type: "note".into(),
                 title: None,
@@ -401,6 +514,7 @@ pub fn default_board() -> BoardData {
                 decor_state: None,
                 calendar_mode: None,
                 calendar_notes: None,
+                sort_mode: None,
                 player_mode: None,
                 alarm_time: None,
                 alarm_label: None,
@@ -438,6 +552,7 @@ pub fn default_board() -> BoardData {
                 decor_state: None,
                 calendar_mode: None,
                 calendar_notes: None,
+                sort_mode: None,
                 player_mode: None,
                 alarm_time: None,
                 alarm_label: None,
@@ -530,6 +645,7 @@ fn migrate_if_needed(mut board: BoardData) -> (BoardData, bool) {
             decor_state: None,
             calendar_mode: None,
             calendar_notes: None,
+                sort_mode: None,
             player_mode: None,
             alarm_time: None,
             alarm_label: None,

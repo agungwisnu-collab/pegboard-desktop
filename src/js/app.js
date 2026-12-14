@@ -119,10 +119,52 @@
   const floatingAlertTitleEl = document.getElementById("floating-alert-title");
   const floatingAlertTimeEl = document.getElementById("floating-alert-time");
   const floatingAlertDescEl = document.getElementById("floating-alert-desc");
+  const floatingAlertPrimaryBtn = document.getElementById("floating-alert-primary");
   const floatingAlertStopBtn = document.getElementById("floating-alert-stop");
   const floatingAlertSnoozeBtn = document.getElementById("floating-alert-snooze");
   const floatingAlertCloseBtn = document.getElementById("floating-alert-close");
   let activeAlertState = null;
+
+  // Living Dynamic Notch Hub (via overlay)
+  const livingNotchBackdropEl = document.getElementById("living-notch-backdrop");
+  const livingNotchHubEl = document.getElementById("living-notch-hub");
+  const notchIdleBarEl = document.getElementById("notch-idle-bar");
+  const notchIdlePrimaryEl = document.getElementById("notch-idle-primary");
+  const notchIdleSepEl = document.getElementById("notch-idle-sep");
+  const notchIdleSecondaryEl = document.getElementById("notch-idle-secondary");
+  const notchIdleReleaseDotEl = document.getElementById("notch-idle-release-dot");
+  const notchActVaultBtn = document.getElementById("notch-act-vault");
+  const notchActMailboxBtn = document.getElementById("notch-act-mailbox");
+  const notchActSettingsBtn = document.getElementById("notch-act-settings");
+  const notchMailboxDotEl = document.getElementById("notch-mailbox-dot");
+  const notchHubCloseBtn = document.getElementById("notch-hub-close");
+  const notchTabBtns = Array.from(document.querySelectorAll(".notch-tab-btn"));
+  const notchTabTasksCntEl = document.getElementById("notch-tab-tasks-cnt");
+  const notchPaneHomeEl = document.getElementById("notch-pane-home");
+  const notchPaneTasksEl = document.getElementById("notch-pane-tasks");
+  const notchPaneFocusEl = document.getElementById("notch-pane-focus");
+  const notchTasksListEl = document.getElementById("notch-tasks-list");
+  const notchFocusTimeEl = document.getElementById("notch-focus-time");
+  const notchFocusLabelEl = document.getElementById("notch-focus-label");
+  const notchFocusStopBtn = document.getElementById("notch-focus-stop");
+  const notchFocusPresetBtns = Array.from(document.querySelectorAll("#notch-focus-presets .notch-preset-btn"));
+  const notchFocusAlarmsEl = document.getElementById("notch-focus-alarms");
+  const notchStripClockEl = document.getElementById("notch-strip-clock");
+  const notchStripTimerEl = document.getElementById("notch-strip-timer");
+  const notchStripTodosEl = document.getElementById("notch-strip-todos");
+  const notchMusicArtEl = document.getElementById("notch-music-art");
+  const notchMusicTitleEl = document.getElementById("notch-music-title");
+  const notchMusicArtistEl = document.getElementById("notch-music-artist");
+  const notchBtnPrev = document.getElementById("notch-btn-prev");
+  const notchBtnPlay = document.getElementById("notch-btn-play");
+  const notchBtnNext = document.getElementById("notch-btn-next");
+  const notchTodoFormEl = document.getElementById("notch-quick-todo-form");
+  const notchTodoInputEl = document.getElementById("notch-todo-input");
+  const notchAgendaRowEl = document.getElementById("notch-agenda-row");
+  const notchAgendaTitleEl = document.getElementById("notch-agenda-title");
+  const notchAgendaSubEl = document.getElementById("notch-agenda-sub");
+  const notchAgendaMeetBtn = document.getElementById("notch-agenda-meet");
+  let notchMeetUrl = "";
   const btnAddDock = document.getElementById("btn-add-dock");
   const btnAddVault = document.getElementById("btn-add-vault");
   const btnCornerFeedback = document.getElementById("btn-corner-feedback");
@@ -300,20 +342,31 @@
   const noteToolbarEl = document.getElementById("note-toolbar");
   const noteEditorEl = document.getElementById("note-editor");
   const noteFmtButtons = Array.from(document.querySelectorAll("#note-toolbar .note-fmt-btn"));
+  const taskPriorityGroupEl = document.getElementById("task-priority-group");
+  const taskPriorityChips = Array.from(document.querySelectorAll("#task-priority-chips .chip-btn"));
   const taskDueGroupEl = document.getElementById("task-due-group");
   const taskDueInputEl = document.getElementById("task-due-input");
   const taskDueClearBtn = document.getElementById("task-due-clear");
+  const taskSubtasksGroupEl = document.getElementById("task-subtasks-group");
+  const taskSubtasksListEl = document.getElementById("task-subtasks-list");
+  const taskSubtaskInputEl = document.getElementById("task-subtask-input");
+  const taskSubtaskAddBtn = document.getElementById("task-subtask-add-btn");
+  let modalTaskPriority = "";
+  let modalTaskSubtasks = [];
+  const expandedSubtaskIds = new Set();
   const modalMetaTimestampsEl = document.getElementById("modal-meta-timestamps");
 
   // Inline Floating Input (Tambah To-Do tanpa pop-up modal)
   const wbInlineAddBackdropEl = document.getElementById("wb-inline-add-backdrop");
   const wbInlineAddBarEl = document.getElementById("wb-inline-add-bar");
   const wbInlineAddTextEl = document.getElementById("wb-inline-add-text");
+  const wbInlinePrioBtn = document.getElementById("wb-inline-prio-btn");
   const wbInlineDueToggleEl = document.getElementById("wb-inline-due-toggle");
   const wbInlineDueWrapEl = document.getElementById("wb-inline-due-wrap");
   const wbInlineAddDueEl = document.getElementById("wb-inline-add-due");
   const wbInlineDueClearEl = document.getElementById("wb-inline-due-clear");
   let wbInlineAddBoardId = null;
+  let wbInlineAddPriority = "";
 
   // Theme Picker di Settings
   const THEME_LABELS = {
@@ -322,12 +375,14 @@
     zen: "Zen Hinoki",
     clay: "3D Clay",
     sketch: "Sketchbook",
+    midnight: "Midnight Dark",
   };
   const themeNameValueEl = document.getElementById("theme-name-value");
   const themeCardBtns = Array.from(document.querySelectorAll("#theme-picker-grid .theme-card"));
   const settingsTabBtns = Array.from(document.querySelectorAll(".settings-tab-btn"));
   const settingsTabSizeEl = document.getElementById("settings-tab-size");
   const settingsTabThemeEl = document.getElementById("settings-tab-theme");
+  const settingsTabNotchEl = document.getElementById("settings-tab-notch");
   const settingsTabUpdateEl = document.getElementById("settings-tab-update");
   const settingsUpdateDotEl = document.getElementById("settings-update-dot");
   const updateCurVerEl = document.getElementById("update-cur-ver");
@@ -342,7 +397,18 @@
   const updateProgressFillEl = document.getElementById("update-progress-fill");
   const btnCheckUpdate = document.getElementById("btn-check-update");
   const btnInstallUpdate = document.getElementById("btn-install-update");
+  const btnOpenQuickGuide = document.getElementById("btn-open-quick-guide");
+  const btnSpawnGuideBook = document.getElementById("btn-spawn-guide-book");
+  const guideBackdropEl = document.getElementById("guide-backdrop");
+  const guideCloseBtn = document.getElementById("guide-close");
+  const guideDoneBtn = document.getElementById("guide-done-btn");
+  const guideSpawnBookBtn = document.getElementById("guide-spawn-book-btn");
   const inputAutostartEl = document.getElementById("input-autostart");
+  const notchVisBtns = Array.from(document.querySelectorAll("#notch-visibility-picker .chip-btn"));
+  const notchIdleModeBtns = Array.from(document.querySelectorAll("#notch-idle-mode-picker .chip-btn"));
+  const notchIdleModeRowEl = document.getElementById("notch-idle-mode-row");
+  const notchThemeModeBtns = Array.from(document.querySelectorAll("#notch-theme-mode-picker .chip-btn"));
+  const notchThemeModeRowEl = document.getElementById("notch-theme-mode-row");
   const alertStyleBtns = Array.from(document.querySelectorAll("#alert-style-picker .alert-style-btn"));
   const btnTestAlertStyle = document.getElementById("btn-test-alert-style");
 
@@ -574,22 +640,28 @@
     if (diffMs < 0) {
       return {
         urgency: "overdue",
-        label: `⏰ ${dateLabel}`,
+        label: dateLabel,
         tooltip: `Terlewat: ${dateLabel}`,
       };
     }
     if (diffMs <= 24 * 60 * 60 * 1000) {
       return {
         urgency: "soon",
-        label: `⏰ ${dateLabel}`,
+        label: dateLabel,
         tooltip: `Mendekati: ${dateLabel}`,
       };
     }
     return {
       urgency: "upcoming",
-      label: `📅 ${dateLabel}`,
+      label: dateLabel,
       tooltip: `Reminder: ${dateLabel}`,
     };
+  }
+
+  function renderTaskDueBadgeHtml(dueInfo) {
+    const clockSvg =
+      '<svg class="wb-due-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+    return `${clockSvg}<span>${escapeHtml(dueInfo.label || "")}</span>`;
   }
 
   function applyTaskDueClasses(row, task) {
@@ -605,7 +677,7 @@
     else if (dueInfo.urgency === "soon") row.classList.add("is-due-soon");
     else row.classList.add("is-due-upcoming");
     if (existingDueEl) {
-      existingDueEl.textContent = dueInfo.label;
+      existingDueEl.innerHTML = renderTaskDueBadgeHtml(dueInfo);
       if (dueInfo.tooltip) existingDueEl.title = dueInfo.tooltip;
     }
   }
@@ -1963,6 +2035,13 @@
 
     const spine = document.createElement("div");
     spine.className = "journal-spine";
+
+    if (item.color === "guide") {
+      const badge = document.createElement("span");
+      badge.className = "journal-spine-guide-badge";
+      badge.textContent = "📖";
+      spine.appendChild(badge);
+    }
 
     const titleSpan = document.createElement("span");
     titleSpan.className = "journal-spine-title";
@@ -3439,6 +3518,72 @@
     }
   }
 
+  const proactiveCalFiredKeys = new Set();
+  const proactiveTodoFiredKeys = new Set();
+
+  function checkProactiveNotchAlerts() {
+    if (IS_OVERLAY || !board) return;
+    const nowMs = Date.now();
+
+    // 2A. Google Calendar H-5 menit (dengan tombol 1-klik Join Meet)
+    if (Array.isArray(calEvents) && calEvents.length > 0) {
+      for (const ev of calEvents) {
+        if (!ev || ev.allDay || !ev.start) continue;
+        const startMs = Date.parse(ev.start);
+        if (!Number.isFinite(startMs)) continue;
+        const diffMs = startMs - nowMs;
+        if (diffMs > 0 && diffMs <= 5 * 60 * 1000) {
+          const fireKey = `${ev.id || ev.summary || "ev"}:${ev.start}`;
+          if (proactiveCalFiredKeys.has(fireKey)) continue;
+          proactiveCalFiredKeys.add(fireKey);
+          const minsLeft = Math.max(1, Math.ceil(diffMs / 60000));
+          playFlipClockChime();
+          showFloatingAlertPopup({
+            icon: "📅",
+            title: "Agenda Mendatang",
+            time: `${minsLeft} mnt lagi`,
+            desc: ev.summary || "Meeting Google Calendar",
+            allowSnooze: false,
+            stopLabel: "Tutup",
+            primaryLabel: ev.meetUrl ? "🔗 Join Meet" : "",
+            primaryVariant: "meet",
+            primaryAction: ev.meetUrl ? { kind: "open-url", url: ev.meetUrl } : null,
+          });
+        }
+      }
+    }
+
+    // 2B. To-Do Due Time Alert (dengan tombol 1-klik Selesai & Snooze 5m)
+    for (const item of board.items) {
+      if (item.type !== "whiteboard" || !Array.isArray(item.tasks)) continue;
+      for (const task of item.tasks) {
+        if (!task || task.done || !task.dueAt) continue;
+        const dueMs = Date.parse(task.dueAt);
+        if (!Number.isFinite(dueMs)) continue;
+        const overdueMs = nowMs - dueMs;
+        // Hanya tembak dalam jendela 0..2 menit agar task lama yang terlewat tidak spam saat startup
+        if (overdueMs >= 0 && overdueMs <= 2 * 60 * 1000) {
+          const fireKey = `${task.id}:${task.dueAt}`;
+          if (proactiveTodoFiredKeys.has(fireKey)) continue;
+          proactiveTodoFiredKeys.add(fireKey);
+          playFlipClockChime();
+          showFloatingAlertPopup({
+            icon: "📌",
+            title: "Tenggat To-Do",
+            time: "Tenggat",
+            desc: task.text || "Tugas jatuh tempo",
+            allowSnooze: true,
+            snoozeTask: { boardId: item.id, taskId: task.id },
+            stopLabel: "Tutup",
+            primaryLabel: "✓ Selesai",
+            primaryVariant: "done",
+            primaryAction: { kind: "complete-task", boardId: item.id, taskId: task.id },
+          });
+        }
+      }
+    }
+  }
+
   function createCalendarElement(item) {
     const calMode = item.calendarMode || "month"; // "month" | "week" | "today"
     const cr = getItemPxRect(item);
@@ -3868,15 +4013,20 @@
       row.className = `cal-event-item cal-event-item--note${note.done ? " is-done" : ""}`;
       row.title = `${note.date}${note.time ? " " + note.time : ""} — ${note.text}`;
 
-      const chk = document.createElement("input");
-      chk.type = "checkbox";
+      const chk = document.createElement("button");
+      chk.type = "button";
       chk.className = "cal-note-check";
-      chk.checked = Boolean(note.done);
-      chk.title = "Tandai selesai";
+      chk.setAttribute("role", "checkbox");
+      chk.setAttribute("aria-checked", String(Boolean(note.done)));
+      chk.title = note.done ? "Tandai belum selesai" : "Tandai selesai";
+      chk.textContent = note.done ? "✓" : "";
       chk.addEventListener("pointerdown", (e) => e.stopPropagation());
-      chk.addEventListener("change", (e) => {
+      chk.addEventListener("click", (e) => {
         e.stopPropagation();
-        note.done = chk.checked;
+        note.done = !note.done;
+        chk.setAttribute("aria-checked", String(note.done));
+        chk.title = note.done ? "Tandai belum selesai" : "Tandai selesai";
+        chk.textContent = note.done ? "✓" : "";
         row.classList.toggle("is-done", note.done);
         saveBoardData();
       });
@@ -5898,9 +6048,74 @@
     });
   }
 
+  const PRIORITY_RANK = { high: 3, medium: 2, low: 1 };
+  const PRIORITY_ORDER = ["", "high", "medium", "low"];
+  const PRIORITY_META = {
+    high: {
+      label: "Prioritas Tinggi",
+      sym: "▲",
+      svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5L20 18H4Z" fill="currentColor"/></svg>',
+    },
+    medium: {
+      label: "Prioritas Sedang",
+      sym: "=",
+      svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7.5" width="16" height="3.2" rx="1.6" fill="currentColor"/><rect x="4" y="13.5" width="16" height="3.2" rx="1.6" fill="currentColor"/></svg>',
+    },
+    low: {
+      label: "Prioritas Rendah",
+      sym: "▼",
+      svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19L4 6H20Z" fill="currentColor"/></svg>',
+    },
+  };
+
+  function normalizePriority(val) {
+    return val === "high" || val === "medium" || val === "low" ? val : "";
+  }
+
+  function sortWhiteboardTasks(tasks, sortMode) {
+    const undone = tasks.filter((t) => !t.done);
+    const done = tasks.filter((t) => t.done);
+    if (sortMode === "priority") {
+      undone.sort((a, b) => {
+        const pa = PRIORITY_RANK[normalizePriority(a.priority)] || 0;
+        const pb = PRIORITY_RANK[normalizePriority(b.priority)] || 0;
+        if (pb !== pa) return pb - pa;
+        const da = a.dueAt ? Date.parse(a.dueAt) : Number.POSITIVE_INFINITY;
+        const db = b.dueAt ? Date.parse(b.dueAt) : Number.POSITIVE_INFINITY;
+        return (Number.isFinite(da) ? da : Number.POSITIVE_INFINITY) - (Number.isFinite(db) ? db : Number.POSITIVE_INFINITY);
+      });
+    } else if (sortMode === "due") {
+      undone.sort((a, b) => {
+        const da = a.dueAt ? Date.parse(a.dueAt) : Number.POSITIVE_INFINITY;
+        const db = b.dueAt ? Date.parse(b.dueAt) : Number.POSITIVE_INFINITY;
+        const na = Number.isFinite(da) ? da : Number.POSITIVE_INFINITY;
+        const nb = Number.isFinite(db) ? db : Number.POSITIVE_INFINITY;
+        if (na !== nb) return na - nb;
+        const pa = PRIORITY_RANK[normalizePriority(a.priority)] || 0;
+        const pb = PRIORITY_RANK[normalizePriority(b.priority)] || 0;
+        return pb - pa;
+      });
+    }
+    return [...undone, ...done];
+  }
+
+  function cycleWhiteboardSortMode(boardId) {
+    const wb = board && board.items.find((it) => it.id === boardId && it.type === "whiteboard");
+    if (!wb) return;
+    const modes = ["manual", "priority", "due"];
+    const cur = modes.includes(wb.sortMode) ? wb.sortMode : "manual";
+    const next = modes[(modes.indexOf(cur) + 1) % modes.length];
+    wb.sortMode = next;
+    renderBoard(false);
+    saveBoardData();
+    const label = next === "priority" ? "Urutkan: Prioritas" : next === "due" ? "Urutkan: Tenggat" : "Urutkan: Manual";
+    showToast(label);
+  }
+
   function createWhiteboardElement(item) {
     const tasks = Array.isArray(item.tasks) ? item.tasks : (item.tasks = []);
-    const orderedTasks = [...tasks.filter((t) => !t.done), ...tasks.filter((t) => t.done)];
+    const sortMode = item.sortMode === "priority" || item.sortMode === "due" ? item.sortMode : "manual";
+    const orderedTasks = sortWhiteboardTasks(tasks, sortMode);
     const doneCount = orderedTasks.filter((t) => t.done).length;
     const wr = getItemPxRect(item);
 
@@ -5929,6 +6144,19 @@
 
     const headerRight = document.createElement("div");
     headerRight.className = "wb-header-right";
+
+    const sortBtn = document.createElement("button");
+    sortBtn.type = "button";
+    sortBtn.className = `wb-sort-btn${sortMode !== "manual" ? " is-active" : ""}`;
+    sortBtn.textContent =
+      sortMode === "priority" ? "↕ Prioritas" : sortMode === "due" ? "↕ Tenggat" : "↕ Manual";
+    sortBtn.title = "Ganti urutan tugas: Manual → Prioritas → Tenggat";
+    sortBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+    sortBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      cycleWhiteboardSortMode(item.id);
+    });
+    headerRight.appendChild(sortBtn);
 
     if (doneCount > 0) {
       const clearDoneBtn = document.createElement("button");
@@ -6104,22 +6332,52 @@
       listEl.appendChild(empty);
     } else {
       for (const task of orderedTasks) {
+        const subtasks = Array.isArray(task.subtasks) ? task.subtasks : [];
+        const hasSubs = subtasks.length > 0;
+        const subDoneCount = hasSubs ? subtasks.filter((s) => s && s.done).length : 0;
+        const isSubExpanded = hasSubs && expandedSubtaskIds.has(task.id);
+
+        const toggleSubAccordion = () => {
+          if (expandedSubtaskIds.has(task.id)) expandedSubtaskIds.delete(task.id);
+          else expandedSubtaskIds.add(task.id);
+          const prevScroll = listEl.scrollTop;
+          renderBoard(false);
+          const newList = sceneLayerEl.querySelector(`.card--whiteboard[data-id="${item.id}"] .wb-list`);
+          if (newList) newList.scrollTop = prevScroll;
+        };
+
         const row = document.createElement("div");
-        row.className = `wb-task-item${task.done ? " is-done" : ""}`;
+        row.className = `wb-task-item${task.done ? " is-done" : ""}${hasSubs ? " has-subtasks" : ""}${isSubExpanded ? " is-sub-expanded" : ""}`;
         row.dataset.boardId = item.id;
         row.dataset.taskId = task.id;
-        row.title = task.done ? "Klik untuk batalkan selesai" : "Klik untuk selesai • Drag naik/turun untuk atur prioritas";
+        row.title = hasSubs
+          ? "Klik kotak centang untuk selesai • Klik teks/panah untuk buka/tutup sub-tugas"
+          : task.done
+          ? "Klik kotak centang untuk batalkan selesai"
+          : "Klik kotak centang untuk selesai • Drag untuk atur urutan";
         row.addEventListener("click", (e) => {
-          if (e.target.closest(".wb-task-btn")) return;
+          if (e.target.closest(".wb-task-btn") || e.target.closest(".wb-sub-toggle")) return;
           if (row.dataset.suppressClick) return;
-          toggleWhiteboardTask(item.id, task.id);
+          if (e.target.closest(".wb-checkbox")) {
+            toggleWhiteboardTask(item.id, task.id);
+            return;
+          }
+          if (hasSubs) {
+            toggleSubAccordion();
+          } else {
+            toggleWhiteboardTask(item.id, task.id);
+          }
         });
         attachWhiteboardTaskReorder(row, listEl, item, task);
 
-        const box = document.createElement("span");
+        const box = document.createElement("button");
+        box.type = "button";
         box.className = "wb-checkbox";
-        box.setAttribute("aria-hidden", "true");
+        box.setAttribute("role", "checkbox");
+        box.setAttribute("aria-checked", String(Boolean(task.done)));
+        box.title = task.done ? "Batalkan selesai" : "Tandai selesai";
         box.textContent = task.done ? "✓" : "";
+        box.addEventListener("pointerdown", (e) => e.stopPropagation());
 
         const bodyEl = document.createElement("div");
         bodyEl.className = "wb-task-body";
@@ -6129,14 +6387,42 @@
         textEl.textContent = task.text;
         bodyEl.appendChild(textEl);
 
+        const prioKey = normalizePriority(task.priority);
         const dueInfo = getTaskDueInfo(task.dueAt);
-        if (dueInfo) {
-          const dueEl = document.createElement("span");
-          dueEl.className = "wb-task-due";
-          dueEl.textContent = dueInfo.label;
-          if (dueInfo.tooltip) dueEl.title = dueInfo.tooltip;
-          bodyEl.appendChild(dueEl);
-          applyTaskDueClasses(row, task);
+
+        if (hasSubs || prioKey || dueInfo) {
+          const metaRight = document.createElement("span");
+          metaRight.className = "wb-task-meta-right";
+          if (hasSubs) {
+            const subBtn = document.createElement("button");
+            subBtn.type = "button";
+            subBtn.className = `wb-sub-toggle${subDoneCount === subtasks.length ? " is-all-done" : ""}`;
+            subBtn.textContent = `${isSubExpanded ? "▾" : "▸"} ${subDoneCount}/${subtasks.length}`;
+            subBtn.title = isSubExpanded ? "Sembunyikan sub-tugas" : "Lihat sub-tugas";
+            subBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+            subBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              toggleSubAccordion();
+            });
+            metaRight.appendChild(subBtn);
+          }
+          if (prioKey && PRIORITY_META[prioKey]) {
+            const pMeta = PRIORITY_META[prioKey];
+            const prioEl = document.createElement("span");
+            prioEl.className = `wb-prio-ico wb-prio-ico--${prioKey}`;
+            prioEl.title = pMeta.label;
+            prioEl.innerHTML = pMeta.svg;
+            metaRight.appendChild(prioEl);
+          }
+          if (dueInfo) {
+            const dueEl = document.createElement("span");
+            dueEl.className = "wb-task-due";
+            dueEl.innerHTML = renderTaskDueBadgeHtml(dueInfo);
+            if (dueInfo.tooltip) dueEl.title = dueInfo.tooltip;
+            metaRight.appendChild(dueEl);
+            applyTaskDueClasses(row, task);
+          }
+          bodyEl.appendChild(metaRight);
         }
 
         const rowActions = document.createElement("div");
@@ -6168,6 +6454,35 @@
         row.appendChild(bodyEl);
         row.appendChild(rowActions);
         listEl.appendChild(row);
+
+        // Render daftar Sub-Tugas (Accordion) jika sedang dibuka
+        if (isSubExpanded) {
+          const subList = document.createElement("div");
+          subList.className = "wb-subtask-list";
+          for (const st of subtasks) {
+            const subRow = document.createElement("div");
+            subRow.className = `wb-subtask-row${st.done ? " is-done" : ""}`;
+            subRow.title = st.done ? "Klik untuk batalkan selesai sub-tugas" : "Klik untuk menandai sub-tugas selesai";
+            subRow.addEventListener("pointerdown", (e) => e.stopPropagation());
+            subRow.addEventListener("click", (e) => {
+              e.stopPropagation();
+              toggleWhiteboardSubtask(item.id, task.id, st.id);
+            });
+            const subBox = document.createElement("button");
+            subBox.type = "button";
+            subBox.className = "wb-sub-checkbox";
+            subBox.setAttribute("role", "checkbox");
+            subBox.setAttribute("aria-checked", String(Boolean(st.done)));
+            subBox.textContent = st.done ? "✓" : "";
+            const subTxt = document.createElement("span");
+            subTxt.className = "wb-subtask-text";
+            subTxt.textContent = st.text;
+            subRow.appendChild(subBox);
+            subRow.appendChild(subTxt);
+            subList.appendChild(subRow);
+          }
+          listEl.appendChild(subList);
+        }
       }
     }
 
@@ -6578,11 +6893,685 @@
     return raw === "pill" ? "pill" : "notch";
   }
 
+  function getLivingNotchVisibility() {
+    if (!board || !board.settings) return "auto";
+    const v = board.settings.livingNotchVisibility;
+    if (v === "auto" || v === "always" || v === "off") return v;
+    return board.settings.livingNotch === false ? "off" : "auto";
+  }
+
+  function getLivingNotchIdleMode() {
+    if (!board || !board.settings) return "thin";
+    return board.settings.livingNotchIdleMode === "clock" ? "clock" : "thin";
+  }
+
+  function isLivingNotchEnabled() {
+    return getLivingNotchVisibility() !== "off";
+  }
+
+  function getNotchThemeMode() {
+    return board && board.settings && board.settings.notchThemeMode === "stealth" ? "stealth" : "theme";
+  }
+
+  function applyNotchThemeModeUI() {
+    const mode = getNotchThemeMode();
+    if (livingNotchBackdropEl) livingNotchBackdropEl.dataset.notchTheme = mode;
+    if (floatingAlertWrapEl) floatingAlertWrapEl.dataset.notchTheme = mode;
+    notchThemeModeBtns.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.notchTheme === mode);
+    });
+    if (notchThemeModeRowEl) {
+      notchThemeModeRowEl.classList.toggle("is-disabled", !isLivingNotchEnabled());
+    }
+  }
+
+  let lastSmtcPlayingMs = 0;
+  let lastNotchIdleJson = "";
+  let latestNotchIdleState = { mode: "thin", hasReleaseDot: false };
+
+  function buildLivingNotchIdlePayload() {
+    const nowMs = Date.now();
+    const hasReleaseDot = Boolean(feedbackReleaseDotEl && !feedbackReleaseDotEl.classList.contains("hidden"));
+    const active = [];
+
+    // P1: Timer / Pomodoro aktif di Flip Clock
+    const clockItem = board && board.items.find((it) => it.type === "clock");
+    if (clockItem && clockItem.timerEndMs && clockItem.timerEndMs > nowMs) {
+      const remSec = Math.max(0, Math.ceil((clockItem.timerEndMs - nowMs) / 1000));
+      const m = Math.floor(remSec / 60);
+      const s = remSec % 60;
+      active.push({
+        kind: "timer",
+        text: `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`,
+        urgent: remSec <= 60,
+      });
+    }
+
+    // P2: Meeting Google Calendar atau Catatan Kalender <= 15 menit lagi
+    let soonestMeeting = null;
+    const todayYmd = toYmd(new Date());
+    if (Array.isArray(calEvents)) {
+      for (const ev of calEvents) {
+        if (!ev || ev.allDay || !ev.start) continue;
+        const startMs = Date.parse(ev.start);
+        if (!Number.isFinite(startMs)) continue;
+        const diffMs = startMs - nowMs;
+        if (diffMs > 0 && diffMs <= 15 * 60 * 1000) {
+          if (!soonestMeeting || diffMs < soonestMeeting.diffMs) {
+            soonestMeeting = {
+              diffMs,
+              mins: Math.max(1, Math.ceil(diffMs / 60000)),
+              title: ev.summary || "Meeting",
+            };
+          }
+        }
+      }
+    }
+    if (board && Array.isArray(board.items)) {
+      for (const it of board.items) {
+        if (it.type !== "calendar" || !Array.isArray(it.calendarNotes)) continue;
+        for (const note of it.calendarNotes) {
+          if (!note || note.done || note.date !== todayYmd || !note.time) continue;
+          const startMs = Date.parse(`${todayYmd}T${note.time}:00`);
+          if (!Number.isFinite(startMs)) continue;
+          const diffMs = startMs - nowMs;
+          if (diffMs > 0 && diffMs <= 15 * 60 * 1000) {
+            if (!soonestMeeting || diffMs < soonestMeeting.diffMs) {
+              soonestMeeting = {
+                diffMs,
+                mins: Math.max(1, Math.ceil(diffMs / 60000)),
+                title: note.text || "Catatan",
+              };
+            }
+          }
+        }
+      }
+    }
+    if (soonestMeeting) {
+      active.push({
+        kind: "meeting",
+        text: `${soonestMeeting.mins}m • ${soonestMeeting.title}`,
+      });
+    }
+
+    // P3: Musik sedang diputar (dengan grace 2 detik saat pause agar perpindahan lagu tidak kedip)
+    if (smtcState && smtcState.hasSession && smtcState.isPlaying && smtcState.title) {
+      lastSmtcPlayingMs = nowMs;
+    }
+    const musicActive =
+      smtcState &&
+      smtcState.hasSession &&
+      smtcState.title &&
+      (smtcState.isPlaying || nowMs - lastSmtcPlayingMs < 2000);
+    if (musicActive) {
+      active.push({
+        kind: "music",
+        text: smtcState.title,
+      });
+    }
+
+    // P4: Multi-Aktif (Split 2 prioritas teratas)
+    if (active.length >= 2) {
+      return {
+        mode: "split",
+        primary: active[0],
+        secondary: active[1],
+        hasReleaseDot,
+        tall: true,
+      };
+    }
+    if (active.length === 1) {
+      return {
+        mode: active[0].kind === "timer" ? "timer" : "single",
+        primary: active[0],
+        secondary: null,
+        hasReleaseDot,
+        tall: true,
+      };
+    }
+
+    // P0: Semua nonaktif — ikuti opsi user: "thin" (Garis Tipis) atau "clock" (Jam + counter To-Do)
+    if (getLivingNotchIdleMode() === "clock") {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      let undoneCount = 0;
+      if (board && Array.isArray(board.items)) {
+        for (const it of board.items) {
+          if (it.type === "whiteboard" && Array.isArray(it.tasks)) {
+            undoneCount += it.tasks.filter((t) => t && !t.done).length;
+          }
+        }
+      }
+      if (undoneCount > 0) {
+        return {
+          mode: "split",
+          primary: { kind: "clock", text: `${hh}:${mm}` },
+          secondary: { kind: "todos", text: `${undoneCount} To-Do` },
+          hasReleaseDot,
+          tall: true,
+        };
+      }
+      return {
+        mode: "clock",
+        primary: { kind: "clock", text: `${hh}:${mm}` },
+        secondary: null,
+        hasReleaseDot,
+        tall: true,
+      };
+    }
+    return {
+      mode: "thin",
+      primary: null,
+      secondary: null,
+      hasReleaseDot,
+      tall: false,
+    };
+  }
+
+  function pushLivingNotchIdleState(force = false) {
+    if (IS_OVERLAY || !hasTauri() || !board) return;
+    if (!isLivingNotchEnabled()) return;
+    const payload = buildLivingNotchIdlePayload();
+    const json = JSON.stringify(payload);
+    if (!force && json === lastNotchIdleJson) return;
+    lastNotchIdleJson = json;
+    window.__TAURI__.core
+      .invoke("push_living_notch_idle_state", { payload, tall: Boolean(payload.tall) })
+      .catch(() => {});
+  }
+
+  function renderIdleSegmentEl(el, seg) {
+    if (!el) return;
+    if (!seg) {
+      el.classList.add("hidden");
+      el.innerHTML = "";
+      return;
+    }
+    el.className = "notch-idle-seg";
+    if (seg.kind === "clock") {
+      el.classList.add("notch-idle-seg--clock");
+      el.innerHTML = `<span class="notch-idle-txt">${escapeHtml(seg.text || "")}</span>`;
+    } else if (seg.kind === "timer") {
+      el.classList.add("notch-idle-seg--timer");
+      if (seg.urgent) el.classList.add("notch-idle-seg--urgent");
+      el.innerHTML = `<span class="notch-idle-txt">⏱ ${escapeHtml(seg.text || "")}</span>`;
+    } else if (seg.kind === "meeting") {
+      el.innerHTML = `<span class="notch-idle-meet-dot"></span><span class="notch-idle-txt">${escapeHtml(seg.text || "")}</span>`;
+    } else if (seg.kind === "music") {
+      el.innerHTML = `<span class="notch-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="notch-idle-txt">${escapeHtml(seg.text || "")}</span>`;
+    } else {
+      el.innerHTML = `<span class="notch-idle-txt">${escapeHtml(seg.text || "")}</span>`;
+    }
+  }
+
+  function applyLivingNotchIdleVisual(state) {
+    if (!livingNotchHubEl) return;
+    const st = state || latestNotchIdleState || { mode: "thin", hasReleaseDot: false };
+    latestNotchIdleState = st;
+    if (notchMailboxDotEl) {
+      notchMailboxDotEl.classList.toggle("hidden", !st.hasReleaseDot);
+    }
+    if (notchIdleReleaseDotEl) {
+      notchIdleReleaseDotEl.classList.toggle("hidden", !(st.mode === "thin" && st.hasReleaseDot));
+    }
+
+    livingNotchHubEl.classList.remove("is-idle-clock", "is-idle-timer", "is-idle-single", "is-idle-split");
+    if (!livingNotchHubEl.classList.contains("is-expanded")) {
+      if (st.mode === "clock") livingNotchHubEl.classList.add("is-idle-clock");
+      else if (st.mode === "timer") livingNotchHubEl.classList.add("is-idle-timer");
+      else if (st.mode === "single") livingNotchHubEl.classList.add("is-idle-single");
+      else if (st.mode === "split") livingNotchHubEl.classList.add("is-idle-split");
+    }
+
+    if (notchIdleBarEl) {
+      const hasBar = st.mode && st.mode !== "thin" && Boolean(st.primary);
+      notchIdleBarEl.classList.toggle("hidden", !hasBar);
+      if (hasBar) {
+        renderIdleSegmentEl(notchIdlePrimaryEl, st.primary);
+        const hasSec = st.mode === "split" && Boolean(st.secondary);
+        if (notchIdleSepEl) notchIdleSepEl.classList.toggle("hidden", !hasSec);
+        renderIdleSegmentEl(notchIdleSecondaryEl, hasSec ? st.secondary : null);
+      }
+    }
+  }
+
+  function syncLivingNotchSetting() {
+    const vis = getLivingNotchVisibility();
+    const idleMode = getLivingNotchIdleMode();
+    notchVisBtns.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.notchVis === vis);
+    });
+    notchThemeModeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!board) return;
+      if (!board.settings) board.settings = {};
+      const nextMode = btn.dataset.notchTheme === "stealth" ? "stealth" : "theme";
+      board.settings.notchThemeMode = nextMode;
+      applyNotchThemeModeUI();
+      saveBoardData();
+      showToast(nextMode === "stealth" ? "Notch: Stealth Dark aktif" : "Notch: Mengikuti Tema Papan");
+    });
+  });
+  notchIdleModeBtns.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.notchIdle === idleMode);
+    });
+    if (notchIdleModeRowEl) {
+      notchIdleModeRowEl.classList.toggle("is-disabled", vis === "off");
+    }
+    if (hasTauri()) {
+      const idlePayload = !IS_OVERLAY ? buildLivingNotchIdlePayload() : null;
+      const idleTall = idlePayload ? Boolean(idlePayload.tall) : idleMode === "clock";
+      window.__TAURI__.core
+        .invoke("set_living_notch_config", { visibility: vis, idleTall })
+        .catch(() => {});
+      if (!IS_OVERLAY && vis !== "off") {
+        pushLivingNotchIdleState(true);
+      }
+    }
+  }
+
   function syncAlertStyleUI() {
     const cur = getActiveAlertStyle();
     alertStyleBtns.forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.alertStyle === cur);
     });
+    const vis = getLivingNotchVisibility();
+    const idleMode = getLivingNotchIdleMode();
+    notchVisBtns.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.notchVis === vis);
+    });
+    notchThemeModeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!board) return;
+      if (!board.settings) board.settings = {};
+      const nextMode = btn.dataset.notchTheme === "stealth" ? "stealth" : "theme";
+      board.settings.notchThemeMode = nextMode;
+      applyNotchThemeModeUI();
+      saveBoardData();
+      showToast(nextMode === "stealth" ? "Notch: Stealth Dark aktif" : "Notch: Mengikuti Tema Papan");
+    });
+  });
+  notchIdleModeBtns.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.notchIdle === idleMode);
+    });
+    if (notchIdleModeRowEl) {
+      notchIdleModeRowEl.classList.toggle("is-disabled", vis === "off");
+    }
+  }
+
+  function buildLivingNotchSnapshot() {
+    const nowMs = Date.now();
+    // 1. Timer aktif di Flip Clock (jika ada)
+    let timerInfo = null;
+    const clockItem = board && board.items.find((it) => it.type === "clock");
+    if (clockItem && clockItem.timerEndMs && clockItem.timerEndMs > nowMs) {
+      const remSec = Math.max(0, Math.ceil((clockItem.timerEndMs - nowMs) / 1000));
+      const m = Math.floor(remSec / 60);
+      const s = remSec % 60;
+      timerInfo = {
+        label: clockItem.timerLabel || "Timer",
+        text: `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`,
+      };
+    }
+
+    // 2. Agenda terdekat hari ini (Google Calendar atau catatan manual hari ini)
+    let nextAgenda = null;
+    const todayYmd = toYmd(new Date());
+    const candidates = [];
+
+    if (Array.isArray(calEvents)) {
+      for (const ev of calEvents) {
+        if (!ev || !ev.start) continue;
+        if (eventDateKey(ev) !== todayYmd) continue;
+        const startMs = ev.allDay ? nowMs : Date.parse(ev.start);
+        if (!Number.isFinite(startMs)) continue;
+        if (!ev.allDay && startMs + 30 * 60 * 1000 < nowMs) continue; // sudah lewat >30 mnt
+        candidates.push({
+          sortMs: startMs,
+          time: ev.allDay ? "Seharian" : formatEventStartShort(ev),
+          title: ev.summary || "Agenda",
+          meetUrl: ev.meetUrl || "",
+          source: "Google Calendar",
+        });
+      }
+    }
+    if (board && Array.isArray(board.items)) {
+      for (const it of board.items) {
+        if (it.type !== "calendar" || !Array.isArray(it.calendarNotes)) continue;
+        for (const note of it.calendarNotes) {
+          if (!note || note.done || note.date !== todayYmd) continue;
+          let sortMs = nowMs + 12 * 3600 * 1000;
+          if (note.time) {
+            const parsed = Date.parse(`${todayYmd}T${note.time}:00`);
+            if (Number.isFinite(parsed)) sortMs = parsed;
+          }
+          candidates.push({
+            sortMs,
+            time: note.time || "Hari ini",
+            title: note.text || "Catatan Kalender",
+            meetUrl: "",
+            source: "Catatan Kalender",
+          });
+        }
+      }
+    }
+    candidates.sort((a, b) => a.sortMs - b.sortMs);
+    if (candidates.length > 0) {
+      nextAgenda = candidates[0];
+    }
+
+    // 3. Hitung jumlah To-Do yang belum selesai + ambil 5 tugas teratas (urut Prioritas)
+    let undoneTodos = 0;
+    const topTasks = [];
+    if (board && Array.isArray(board.items)) {
+      const allUndone = [];
+      for (const it of board.items) {
+        if (it.type === "whiteboard" && Array.isArray(it.tasks)) {
+          const sorted = sortWhiteboardTasks(it.tasks, "priority");
+          for (const t of sorted) {
+            if (!t || t.done) continue;
+            undoneTodos++;
+            allUndone.push({
+              id: t.id,
+              boardId: it.id,
+              text: t.text || "",
+              priority: normalizePriority(t.priority),
+              subDone: Array.isArray(t.subtasks) ? t.subtasks.filter((s) => s && s.done).length : 0,
+              subTotal: Array.isArray(t.subtasks) ? t.subtasks.length : 0,
+            });
+          }
+        }
+      }
+      topTasks.push(...allUndone.slice(0, 5));
+    }
+
+    // 4. Daftar alarm aktif Flip Clock (untuk tab Fokus)
+    const activeAlarms = [];
+    if (clockItem) {
+      const alms = ensureClockAlarms(clockItem);
+      for (const a of alms) {
+        if (a && a.enabled) {
+          activeAlarms.push({ time: a.time || "", label: a.label || "Alarm" });
+        }
+      }
+    }
+
+    return {
+      style: getActiveAlertStyle(),
+      undoneTodos,
+      topTasks,
+      alarms: activeAlarms,
+      defaultTab: timerInfo ? "focus" : "home",
+      smtc: {
+        hasSession: Boolean(smtcState.hasSession),
+        title: smtcState.title || "",
+        artist: smtcState.artist || "",
+        isPlaying: Boolean(smtcState.isPlaying),
+        thumbnail: smtcState.thumbnail || null,
+      },
+      timer: timerInfo,
+      nextAgenda,
+    };
+  }
+
+  function renderLivingNotchMusic(smtc) {
+    const has = Boolean(smtc && smtc.hasSession && smtc.title);
+    if (notchMusicTitleEl) {
+      notchMusicTitleEl.textContent = has ? smtc.title : "Tidak ada musik";
+    }
+    if (notchMusicArtistEl) {
+      notchMusicArtistEl.textContent = has
+        ? smtc.artist || "Sedang diputar"
+        : "Putar di YouTube Music / Spotify";
+    }
+    if (notchBtnPlay) {
+      notchBtnPlay.textContent = has && smtc.isPlaying ? "❚❚" : "▶";
+    }
+    if (notchMusicArtEl) {
+      const svgVinyl = notchMusicArtEl.querySelector(".notch-svg-vinyl");
+      if (has && smtc.thumbnail) {
+        notchMusicArtEl.style.backgroundImage = `url("${smtc.thumbnail}")`;
+        if (svgVinyl) svgVinyl.style.display = "none";
+      } else {
+        notchMusicArtEl.style.backgroundImage = "";
+        if (svgVinyl) svgVinyl.style.display = "";
+      }
+    }
+  }
+
+  let notchAutoHideTimer = null;
+  let notchCollapseTimer = null;
+  let notchOpenedAtMs = 0;
+
+  function isPointInNotchGraceZone(clientX, clientY) {
+    if (!livingNotchHubEl) return false;
+    const rect = livingNotchHubEl.getBoundingClientRect();
+    const pad = 16;
+    if (
+      clientX >= rect.left - pad &&
+      clientX <= rect.right + pad &&
+      clientY >= 0 &&
+      clientY <= rect.bottom + pad
+    ) {
+      return true;
+    }
+    // Saat masih dalam animasi melebar (420ms pertama), izinkan kursor bergerak ke area target box
+    if (Date.now() - notchOpenedAtMs < 420) {
+      const cx = window.innerWidth / 2;
+      if (Math.abs(clientX - cx) <= 235 && clientY >= 0 && clientY <= 245) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function cancelNotchAutoHide() {
+    if (notchAutoHideTimer) {
+      clearTimeout(notchAutoHideTimer);
+      notchAutoHideTimer = null;
+    }
+  }
+
+  function scheduleNotchAutoHide(delayMs = 240) {
+    if (!livingNotchHubEl || !livingNotchHubEl.classList.contains("is-expanded")) return;
+    if (notchTodoInputEl && document.activeElement === notchTodoInputEl) return;
+    cancelNotchAutoHide();
+    notchAutoHideTimer = setTimeout(() => {
+      notchAutoHideTimer = null;
+      closeLivingNotchHub(false);
+    }, delayMs);
+  }
+
+  function showLivingNotchIdlePill() {
+    if (!IS_OVERLAY || !livingNotchBackdropEl || !livingNotchHubEl) return;
+    cancelNotchAutoHide();
+    if (notchCollapseTimer) {
+      clearTimeout(notchCollapseTimer);
+      notchCollapseTimer = null;
+    }
+    const rawTheme = board && board.settings && board.settings.theme ? board.settings.theme : "retro";
+    document.body.dataset.theme = THEME_LABELS[rawTheme] ? rawTheme : "retro";
+    livingNotchBackdropEl.dataset.alertStyle = getActiveAlertStyle();
+    applyNotchThemeModeUI();
+    livingNotchBackdropEl.classList.remove("is-expanded");
+    livingNotchHubEl.classList.remove("is-expanded");
+    if (isLivingNotchEnabled()) {
+      livingNotchBackdropEl.classList.add("is-idle");
+      livingNotchBackdropEl.classList.remove("hidden");
+      applyLivingNotchIdleVisual(latestNotchIdleState);
+    } else {
+      livingNotchBackdropEl.classList.remove("is-idle");
+      livingNotchBackdropEl.classList.add("hidden");
+    }
+  }
+
+  function switchNotchTab(tabKey) {
+    const active = tabKey === "tasks" || tabKey === "focus" ? tabKey : "home";
+    if (notchPaneHomeEl) notchPaneHomeEl.classList.toggle("hidden", active !== "home");
+    if (notchPaneTasksEl) notchPaneTasksEl.classList.toggle("hidden", active !== "tasks");
+    if (notchPaneFocusEl) notchPaneFocusEl.classList.toggle("hidden", active !== "focus");
+    notchTabBtns.forEach((btn) => {
+      const match = btn.dataset.notchTab === active;
+      btn.classList.toggle("active", match);
+      btn.setAttribute("aria-selected", String(match));
+    });
+  }
+
+  function renderNotchTasksPane(tasks, totalUndone) {
+    if (notchTabTasksCntEl) {
+      const cnt = Number(totalUndone) || 0;
+      notchTabTasksCntEl.textContent = String(cnt);
+      notchTabTasksCntEl.classList.toggle("hidden", cnt <= 0);
+    }
+    if (!notchTasksListEl) return;
+    notchTasksListEl.innerHTML = "";
+    const list = Array.isArray(tasks) ? tasks : [];
+    if (list.length === 0) {
+      notchTasksListEl.innerHTML = '<div class="notch-empty-msg">Semua tugas sudah selesai! 🎉</div>';
+      return;
+    }
+    for (const t of list) {
+      const row = document.createElement("div");
+      row.className = "notch-task-row";
+      row.title = "Klik untuk menandai selesai";
+      const prioHtml = t.priority && PRIORITY_META[t.priority]
+        ? `<span class="wb-prio-ico wb-prio-ico--${t.priority}">${PRIORITY_META[t.priority].svg}</span>`
+        : "";
+      const subHtml = t.subTotal > 0 ? `<span class="notch-task-sub">${t.subDone}/${t.subTotal}</span>` : "";
+      row.innerHTML = `
+        <span class="notch-task-chk"></span>
+        <span class="notch-task-txt">${escapeHtml(t.text || "")}</span>
+        ${subHtml}
+        ${prioHtml}
+      `;
+      row.addEventListener("click", () => {
+        if (hasTauri()) {
+          window.__TAURI__.core
+            .invoke("emit_clock_action", { action: { kind: "complete-task", boardId: t.boardId, taskId: t.id } })
+            .catch(() => {});
+        }
+        row.style.opacity = "0.35";
+        row.style.pointerEvents = "none";
+        const chk = row.querySelector(".notch-task-chk");
+        if (chk) chk.textContent = "✓";
+      });
+      notchTasksListEl.appendChild(row);
+    }
+  }
+
+  function renderNotchFocusPane(timerInfo, alarms) {
+    if (notchFocusTimeEl) {
+      notchFocusTimeEl.textContent = timerInfo && timerInfo.text ? `⏱ ${timerInfo.text}` : "Siap Fokus";
+    }
+    if (notchFocusLabelEl) {
+      notchFocusLabelEl.textContent =
+        timerInfo && timerInfo.label ? timerInfo.label : "Pilih durasi Pomodoro di bawah";
+    }
+    if (notchFocusStopBtn) {
+      notchFocusStopBtn.classList.toggle("hidden", !(timerInfo && timerInfo.text));
+    }
+    if (notchFocusAlarmsEl) {
+      const list = Array.isArray(alarms) ? alarms : [];
+      if (list.length === 0) {
+        notchFocusAlarmsEl.textContent = "Tidak ada alarm harian aktif";
+      } else {
+        const preview = list.slice(0, 3).map((a) => `🔔 ${a.time} ${a.label}`).join("  •  ");
+        notchFocusAlarmsEl.textContent = preview;
+      }
+    }
+  }
+
+  function openLivingNotchHub(snapshot) {
+    if (!livingNotchBackdropEl || !livingNotchHubEl) return;
+    cancelNotchAutoHide();
+    if (notchCollapseTimer) {
+      clearTimeout(notchCollapseTimer);
+      notchCollapseTimer = null;
+    }
+    const snap = snapshot || {};
+    livingNotchBackdropEl.dataset.alertStyle = snap.style || getActiveAlertStyle();
+    applyNotchThemeModeUI();
+    renderLivingNotchMusic(snap.smtc || smtcState);
+
+    // Header strip: Jam & Tanggal live + Timer + Counter To-Do
+    if (notchStripClockEl) {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      const dayName = (DAY_NAMES_ID[now.getDay()] || "").slice(0, 3);
+      const monName = SHORT_MONTHS_ID[now.getMonth()] || "";
+      notchStripClockEl.textContent = `${hh}:${mm} • ${dayName}, ${now.getDate()} ${monName}`;
+    }
+    if (notchStripTimerEl) {
+      if (snap.timer && snap.timer.text) {
+        notchStripTimerEl.textContent = `⏱ ${snap.timer.text}`;
+        notchStripTimerEl.classList.remove("hidden");
+      } else {
+        notchStripTimerEl.classList.add("hidden");
+      }
+    }
+    if (notchStripTodosEl) {
+      const cnt = Number(snap.undoneTodos) || 0;
+      if (cnt > 0) {
+        notchStripTodosEl.textContent = `${cnt} To-Do`;
+        notchStripTodosEl.classList.remove("hidden");
+      } else {
+        notchStripTodosEl.classList.add("hidden");
+      }
+    }
+
+    const ag = snap.nextAgenda;
+    notchMeetUrl = (ag && ag.meetUrl) || "";
+    if (notchAgendaRowEl) {
+      notchAgendaRowEl.classList.toggle("is-empty", !ag);
+    }
+    if (notchAgendaTitleEl) {
+      notchAgendaTitleEl.textContent = ag ? `${ag.time} • ${ag.title}` : "Tidak ada agenda mendatang hari ini";
+    }
+    if (notchAgendaSubEl) {
+      if (ag && ag.source) {
+        notchAgendaSubEl.textContent = ag.source;
+        notchAgendaSubEl.classList.remove("hidden");
+      } else {
+        notchAgendaSubEl.textContent = "";
+        notchAgendaSubEl.classList.add("hidden");
+      }
+    }
+    if (notchAgendaMeetBtn) {
+      notchAgendaMeetBtn.classList.toggle("hidden", !notchMeetUrl);
+    }
+    if (notchTodoInputEl) notchTodoInputEl.value = "";
+    renderNotchTasksPane(snap.topTasks, snap.undoneTodos);
+    renderNotchFocusPane(snap.timer, snap.alarms);
+    switchNotchTab(snap.defaultTab || "home");
+
+    notchOpenedAtMs = Date.now();
+    livingNotchBackdropEl.classList.remove("hidden");
+    livingNotchBackdropEl.classList.remove("is-idle");
+    livingNotchHubEl.classList.remove("is-idle-clock", "is-idle-timer", "is-idle-single", "is-idle-split");
+    // Force reflow sekali jika baru muncul, lalu langsung melebar mulus
+    void livingNotchHubEl.offsetWidth;
+    livingNotchBackdropEl.classList.add("is-expanded");
+    livingNotchHubEl.classList.add("is-expanded");
+  }
+
+  function closeLivingNotchHub(immediate = false) {
+    cancelNotchAutoHide();
+    if (!livingNotchBackdropEl || !livingNotchHubEl) return;
+    if (!livingNotchHubEl.classList.contains("is-expanded")) {
+      showLivingNotchIdlePill();
+      maybeAutoReturnToWallpaper();
+      return;
+    }
+    livingNotchBackdropEl.classList.remove("is-expanded");
+    livingNotchHubEl.classList.remove("is-expanded");
+    if (notchCollapseTimer) clearTimeout(notchCollapseTimer);
+    notchCollapseTimer = setTimeout(() => {
+      notchCollapseTimer = null;
+      showLivingNotchIdlePill();
+      maybeAutoReturnToWallpaper();
+    }, immediate ? 180 : 270);
   }
 
   function showFloatingAlertPopup(payload) {
@@ -6596,6 +7585,7 @@
     if (!floatingAlertWrapEl) return;
     activeAlertState = data;
     floatingAlertWrapEl.dataset.alertStyle = data.style || getActiveAlertStyle();
+    floatingAlertWrapEl.dataset.notchTheme = getNotchThemeMode();
     if (floatingAlertIconEl) floatingAlertIconEl.textContent = data.icon || "🔔";
     if (floatingAlertTitleEl) floatingAlertTitleEl.textContent = data.title || "Pengingat";
     if (floatingAlertTimeEl) {
@@ -6604,6 +7594,19 @@
       floatingAlertTimeEl.textContent = data.time || nowStr;
     }
     if (floatingAlertDescEl) floatingAlertDescEl.textContent = data.desc || "Waktunya pengingat!";
+    if (floatingAlertPrimaryBtn) {
+      const hasPrimary = Boolean(data.primaryLabel && data.primaryAction);
+      floatingAlertPrimaryBtn.classList.toggle("hidden", !hasPrimary);
+      if (hasPrimary) {
+        floatingAlertPrimaryBtn.textContent = data.primaryLabel;
+        floatingAlertPrimaryBtn.classList.remove("alert-act-btn--meet", "alert-act-btn--done");
+        if (data.primaryVariant === "meet") floatingAlertPrimaryBtn.classList.add("alert-act-btn--meet");
+        if (data.primaryVariant === "done") floatingAlertPrimaryBtn.classList.add("alert-act-btn--done");
+      }
+    }
+    if (floatingAlertStopBtn) {
+      floatingAlertStopBtn.textContent = data.stopLabel || "Matikan";
+    }
     if (floatingAlertSnoozeBtn) {
       floatingAlertSnoozeBtn.classList.toggle("hidden", data.allowSnooze === false);
     }
@@ -7548,6 +8551,7 @@
     themeCardBtns.forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.themeId === activeTheme);
     });
+    applyNotchThemeModeUI();
 
     gridSummaryEl.textContent = `${cols} × ${rows} (${cols * rows} slot)`;
     inputColsEl.value = String(cols);
@@ -7711,14 +8715,27 @@
     } catch (_) {}
   }
 
+  async function syncAppVersionUI() {
+    if (!updateCurVerEl || !hasTauri()) return;
+    try {
+      const ver = await window.__TAURI__.core.invoke("get_app_version");
+      if (ver) updateCurVerEl.textContent = `v${ver}`;
+    } catch (_) {}
+  }
+
   function switchSettingsTab(tabKey) {
-    const activeKey = tabKey === "theme" ? "theme" : tabKey === "update" ? "update" : "size";
+    const validTabs = ["theme", "size", "notch", "update"];
+    const activeKey = validTabs.includes(tabKey) ? tabKey : "theme";
     if (settingsTabSizeEl) settingsTabSizeEl.classList.toggle("hidden", activeKey !== "size");
     if (settingsTabThemeEl) settingsTabThemeEl.classList.toggle("hidden", activeKey !== "theme");
+    if (settingsTabNotchEl) settingsTabNotchEl.classList.toggle("hidden", activeKey !== "notch");
     if (settingsTabUpdateEl) settingsTabUpdateEl.classList.toggle("hidden", activeKey !== "update");
-    if (activeKey === "update") {
-      syncAutostartUI();
+    if (activeKey === "notch") {
       syncAlertStyleUI();
+      applyNotchThemeModeUI();
+    } else if (activeKey === "update") {
+      syncAutostartUI();
+      syncAppVersionUI();
     }
     settingsTabBtns.forEach((btn) => {
       const isMatch = btn.dataset.settingsTab === activeKey;
@@ -7727,13 +8744,83 @@
     });
   }
 
+  function openQuickGuideModal() {
+    if (!guideBackdropEl) return;
+    if (!settingsPanelEl.classList.contains("hidden")) {
+      settingsPanelEl.classList.add("hidden");
+    }
+    guideBackdropEl.classList.remove("hidden");
+  }
+
+  function closeQuickGuideModal() {
+    if (guideBackdropEl) guideBackdropEl.classList.add("hidden");
+    maybeAutoReturnToWallpaper();
+  }
+
+  function spawnGuideBookOnShelf() {
+    if (!board) return;
+    const existing = board.items.find((it) => it.type === "journal" && (it.color === "guide" || it.id === "guide_book"));
+    if (existing) {
+      showToast("📖 Buku Panduan Cepat sudah ada di rak kayu");
+      return;
+    }
+    const firstShelf = board.items.find((it) => it.type === "shelf");
+    if (!firstShelf) {
+      showToast("Tambahkan Papan Rak Kayu terlebih dahulu lewat + Alat");
+      return;
+    }
+    board.items.push({
+      id: "guide_book",
+      type: "journal",
+      title: "Panduan Cepat",
+      color: "guide",
+      shelfId: firstShelf.id,
+      shelfOrder: 0,
+      slot: { col: firstShelf.slot.col, row: firstShelf.slot.row },
+      span: { w: 1, h: 1 },
+      pages: [
+        {
+          id: "gp1",
+          title: "1. Selamat Datang & Tata Papan",
+          content: "Selamat datang di Retro Pegboard Desktop!\n\n• Geser Widget: Drag dari bagian header widget atau papan rak kayu untuk memindahkan posisi.\n• + Alat (Kanan Bawah): Tambah To-Do List, Kalender, Audio Player, App Dock, Flip Clock, Brankas, Buku Jurnal, Polaroid & Dekorasi.\n• 🗑 Bin (Kanan Bawah): Lihat & pulihkan item yang dihapus.\n• ⚙ Pengaturan: Ganti 6 tema (termasuk Midnight Dark), atur grid, autostart, dan cek pembaruan otomatis.\n\nTips: Setelah hafal, buku panduan ini bebas dihapus — dan selalu bisa dibuka lagi di ⚙ Pengaturan → Sistem & Integrasi!",
+          updatedAt: "",
+        },
+        {
+          id: "gp2",
+          title: "2. To-Do, Prioritas & Sub-Tugas",
+          content: "• Tambah Cepat: Klik kolom '+ Tambah to-do...' di bawah papan To-Do. Klik tombol • untuk pilih Prioritas (▲ Tinggi, = Sedang, ▼ Rendah) dan 🕒 untuk Reminder jam.\n• Pengurutan: Klik tombol '↕ Manual' di header To-Do untuk beralih antara Manual (drag-drop), Prioritas, atau Tenggat.\n• Sub-Tugas (Checklist): Hover tugas → klik ✎ → tambahkan sub-tugas (+ Sub).\n• Accordion Sub-Tugas: Klik baris tugas untuk buka/tutup daftar sub-tugas; klik tepat di kotak centang untuk menandai tugas utama selesai.",
+          updatedAt: "",
+        },
+        {
+          id: "gp3",
+          title: "3. Living Dynamic Notch (3 Tab)",
+          content: "Arahkan kursor ke tepi atas tengah layar saat bekerja di Chrome / VS Code / Office (tanpa perlu minimize!):\n\n• Tab Utama: Kontrol musik live (⏮ ▶ ⏭), tambah To-Do cepat 1 baris, dan lihat agenda berikutnya + tombol 1-klik Join Meet.\n• Tab Tugas: Lihat & centang langsung 5 tugas prioritas teratas.\n• Tab Fokus: Jalankan Timer Pomodoro (5m / 15m / 25m / 45m) & cek alarm aktif.\n• Pintar & Tenang: Notch otomatis sembunyi saat melihat Desktop atau menonton video Fullscreen. Ubah gaya (Garis Tipis / Jam / Stealth Dark) di ⚙ Pengaturan → Notch & Notifikasi.",
+          updatedAt: "",
+        },
+        {
+          id: "gp4",
+          title: "4. Shortcut, Kalender & Kotak Saran",
+          content: "• Ctrl + Alt + V : Buka cepat Mini Password Vault (terenkripsi AES-256-GCM, clipboard auto-clear 30 detik) dari jendela mana saja.\n• Kalender & Catatan: Hubungkan Google Calendar di Pengaturan untuk agenda & alert H-5 menit. Klik '+ Catatan' untuk catatan tanggal + pengingat dengan tanda lingkaran spidol.\n• Kotak Kritik & Saran (✉️): Kirim ide fitur atau laporan bug langsung ke tim — Anda akan mendapat notifikasi 🎉 khusus begitu ide Anda dirilis!",
+          updatedAt: "",
+        },
+      ],
+    });
+    if (!IS_OVERLAY) renderBoard(false);
+    saveBoardData();
+    showToast("📖 Buku Panduan Cepat diletakkan di rak kayu!");
+  }
+
   function toggleSettingsPanel(forceOpen) {
     const isHidden = settingsPanelEl.classList.contains("hidden");
     const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : isHidden;
     settingsPanelEl.classList.toggle("hidden", !shouldOpen);
     if (btnSettings) btnSettings.classList.toggle("active", shouldOpen);
     document.body.classList.toggle("show-grid", shouldOpen);
-    if (shouldOpen) syncSettingsUI();
+    if (shouldOpen) {
+      syncSettingsUI();
+      syncAppVersionUI();
+      syncAutostartUI();
+    }
   }
 
   function clampAllToGrid() {
@@ -7953,12 +9040,14 @@
   /* =========================================================
      WHITEBOARD TASK & NOTE CRUD
      ========================================================= */
-  function addWhiteboardTask(boardId, text, dueAt = null) {
+  function addWhiteboardTask(boardId, text, dueAt = null, priority = null) {
     const wb = board.items.find((it) => it.id === boardId && it.type === "whiteboard");
     if (!wb) return;
     if (!Array.isArray(wb.tasks)) wb.tasks = [];
     const taskObj = { id: generateId("t"), text, done: false };
     if (dueAt) taskObj.dueAt = dueAt;
+    const normPrio = normalizePriority(priority);
+    if (normPrio) taskObj.priority = normPrio;
     const firstDoneIdx = wb.tasks.findIndex((t) => t.done);
     if (firstDoneIdx === -1) {
       wb.tasks.push(taskObj);
@@ -7974,12 +9063,45 @@
     if (input) input.focus();
   }
 
+  function toggleWhiteboardSubtask(boardId, taskId, subId) {
+    const wb = board.items.find((it) => it.id === boardId && it.type === "whiteboard");
+    if (!wb || !Array.isArray(wb.tasks)) return;
+    const task = wb.tasks.find((t) => t.id === taskId);
+    if (!task || !Array.isArray(task.subtasks)) return;
+    const sub = task.subtasks.find((s) => s.id === subId);
+    if (!sub) return;
+    sub.done = !sub.done;
+
+    // Sinkronisasi 2 arah antara sub-tugas dan tugas utama
+    const allSubsDone = task.subtasks.length > 0 && task.subtasks.every((s) => s.done);
+    if (allSubsDone && !task.done) {
+      task.done = true;
+      wb.tasks = [...wb.tasks.filter((t) => !t.done), ...wb.tasks.filter((t) => t.done)];
+    } else if (!allSubsDone && task.done) {
+      task.done = false;
+      wb.tasks = [...wb.tasks.filter((t) => !t.done), ...wb.tasks.filter((t) => t.done)];
+    }
+
+    const oldList = sceneLayerEl.querySelector(`.card--whiteboard[data-id="${boardId}"] .wb-list`);
+    const prevScroll = oldList ? oldList.scrollTop : 0;
+    renderBoard(false);
+    const newList = sceneLayerEl.querySelector(`.card--whiteboard[data-id="${boardId}"] .wb-list`);
+    if (newList) newList.scrollTop = prevScroll;
+    saveBoardData();
+  }
+
   function toggleWhiteboardTask(boardId, taskId) {
     const wb = board.items.find((it) => it.id === boardId && it.type === "whiteboard");
     if (!wb || !Array.isArray(wb.tasks)) return;
     const task = wb.tasks.find((t) => t.id === taskId);
     if (!task) return;
     task.done = !task.done;
+    // Sinkronisasi: mencentang/batal centang tugas utama ikut menyelaraskan semua sub-tugasnya
+    if (Array.isArray(task.subtasks) && task.subtasks.length > 0) {
+      for (const s of task.subtasks) {
+        s.done = task.done;
+      }
+    }
 
     // Otomatis pindahkan tugas selesai ke bagian bawah daftar secara stabil
     wb.tasks = [...wb.tasks.filter((t) => !t.done), ...wb.tasks.filter((t) => t.done)];
@@ -8005,9 +9127,24 @@
     }
   }
 
+  function syncInlinePrioBtnUI() {
+    if (!wbInlinePrioBtn) return;
+    const p = normalizePriority(wbInlineAddPriority);
+    wbInlinePrioBtn.dataset.prio = p;
+    if (p && PRIORITY_META[p]) {
+      wbInlinePrioBtn.textContent = PRIORITY_META[p].sym;
+      wbInlinePrioBtn.title = `${PRIORITY_META[p].label} (klik untuk ubah)`;
+    } else {
+      wbInlinePrioBtn.textContent = "•";
+      wbInlinePrioBtn.title = "Prioritas: Normal (klik untuk ubah)";
+    }
+  }
+
   function openInlineAddTask(boardId, rect = null) {
     if (!wbInlineAddBackdropEl || !wbInlineAddBarEl || !wbInlineAddTextEl) return;
     wbInlineAddBoardId = boardId;
+    wbInlineAddPriority = "";
+    syncInlinePrioBtnUI();
     wbInlineAddTextEl.value = "";
     if (wbInlineAddDueEl) wbInlineAddDueEl.value = "";
     if (wbInlineDueWrapEl) wbInlineDueWrapEl.classList.add("hidden");
@@ -8287,9 +9424,79 @@
     itemTextEl.classList.toggle("hidden", Boolean(isNoteEditor));
     noteEditorWrapEl.classList.toggle("hidden", !isNoteEditor);
 
-    // Toggle reminder tanggal/waktu khusus to-do task
+    // Toggle prioritas & reminder tanggal/waktu khusus to-do task
+    if (taskPriorityGroupEl) {
+      taskPriorityGroupEl.classList.toggle("hidden", !showDue);
+      modalTaskPriority = normalizePriority(state && state.priority);
+      function renderModalSubtasksList() {
+    if (!taskSubtasksListEl) return;
+    taskSubtasksListEl.innerHTML = "";
+    for (const st of modalTaskSubtasks) {
+      const row = document.createElement("div");
+      row.className = `task-subtask-edit-row${st.done ? " is-done" : ""}`;
+      const chk = document.createElement("input");
+      chk.type = "checkbox";
+      chk.checked = Boolean(st.done);
+      chk.addEventListener("change", () => {
+        st.done = chk.checked;
+        row.classList.toggle("is-done", st.done);
+      });
+      const txt = document.createElement("span");
+      txt.textContent = st.text;
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "task-subtask-del-btn";
+      del.textContent = "×";
+      del.title = "Hapus sub-tugas";
+      del.addEventListener("click", () => {
+        modalTaskSubtasks = modalTaskSubtasks.filter((x) => x.id !== st.id);
+        renderModalSubtasksList();
+      });
+      row.appendChild(chk);
+      row.appendChild(txt);
+      row.appendChild(del);
+      taskSubtasksListEl.appendChild(row);
+    }
+  }
+
+  function addModalSubtaskFromInput() {
+    if (!taskSubtaskInputEl) return;
+    const text = taskSubtaskInputEl.value.trim();
+    if (!text) return;
+    modalTaskSubtasks.push({ id: generateId("st"), text, done: false });
+    taskSubtaskInputEl.value = "";
+    renderModalSubtasksList();
+    taskSubtaskInputEl.focus();
+  }
+
+  if (taskSubtaskAddBtn) {
+    taskSubtaskAddBtn.addEventListener("click", addModalSubtaskFromInput);
+  }
+  if (taskSubtaskInputEl) {
+    taskSubtaskInputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addModalSubtaskFromInput();
+      }
+    });
+  }
+
+  taskPriorityChips.forEach((btn) => {
+        btn.classList.toggle("active", (btn.dataset.prio || "") === modalTaskPriority);
+      });
+    }
     taskDueGroupEl.classList.toggle("hidden", !showDue);
     taskDueInputEl.value = showDue && dueAt ? dueAt : "";
+
+    // Sub-tugas editor khusus to-do task
+    if (taskSubtasksGroupEl) {
+      taskSubtasksGroupEl.classList.toggle("hidden", !showDue);
+      modalTaskSubtasks = Array.isArray(state && state.subtasks)
+        ? state.subtasks.map((s) => ({ id: s.id || generateId("st"), text: String(s.text || ""), done: Boolean(s.done) }))
+        : [];
+      if (taskSubtaskInputEl) taskSubtaskInputEl.value = "";
+      renderModalSubtasksList();
+    }
 
     // Info created/updated di footer modal
     if (metaText) {
@@ -8367,7 +9574,7 @@
       showColors: false,
       showDue: true,
       dueAt: task.dueAt || "",
-      state: { mode: "edit-task", boardId, taskId },
+      state: { mode: "edit-task", boardId, taskId, priority: task.priority || "", subtasks: task.subtasks || [] },
     });
   }
 
@@ -8485,7 +9692,7 @@
       const wb = board.items.find((it) => it.id === modalState.id);
       if (wb) wb.title = text;
     } else if (modalState.mode === "add-task") {
-      addWhiteboardTask(modalState.boardId, text, dueAtVal);
+      addWhiteboardTask(modalState.boardId, text, dueAtVal, modalTaskPriority || null);
       closeModal();
       return;
     } else if (modalState.mode === "edit-task") {
@@ -8495,6 +9702,11 @@
         task.text = text;
         if (dueAtVal) task.dueAt = dueAtVal;
         else delete task.dueAt;
+        if (modalTaskPriority) task.priority = modalTaskPriority;
+        else delete task.priority;
+        const cleanSubs = modalTaskSubtasks.filter((s) => s && String(s.text || "").trim());
+        if (cleanSubs.length > 0) task.subtasks = cleanSubs;
+        else delete task.subtasks;
       }
     } else if (modalState.mode === "create-note") {
       if (board.strings.length === 0) {
@@ -8610,6 +9822,11 @@
       !decorGalleryBackdropEl.classList.contains("hidden") ||
       (polaroidBackdropEl && !polaroidBackdropEl.classList.contains("hidden")) ||
       (clockBackdropEl && !clockBackdropEl.classList.contains("hidden")) ||
+      (mailboxBackdropEl && !mailboxBackdropEl.classList.contains("hidden")) ||
+      (calNoteBackdropEl && !calNoteBackdropEl.classList.contains("hidden")) ||
+      (guideBackdropEl && !guideBackdropEl.classList.contains("hidden")) ||
+      (floatingAlertWrapEl && !floatingAlertWrapEl.classList.contains("hidden")) ||
+      (livingNotchHubEl && livingNotchHubEl.classList.contains("is-expanded")) ||
       (wbInlineAddBackdropEl && !wbInlineAddBackdropEl.classList.contains("hidden"));
     if (!anyOpen) {
       window.__TAURI__.core.invoke("close_overlay").catch(() => {});
@@ -8721,7 +9938,15 @@
     if (clockBackdropEl) clockBackdropEl.classList.add("hidden");
     if (mailboxBackdropEl) mailboxBackdropEl.classList.add("hidden");
     if (calNoteBackdropEl) calNoteBackdropEl.classList.add("hidden");
+    if (guideBackdropEl) guideBackdropEl.classList.add("hidden");
     if (floatingAlertWrapEl) floatingAlertWrapEl.classList.add("hidden");
+    if (action.kind !== "notch-hub" && livingNotchBackdropEl) {
+      cancelNotchAutoHide();
+      if (notchCollapseTimer) { clearTimeout(notchCollapseTimer); notchCollapseTimer = null; }
+      livingNotchBackdropEl.classList.remove("is-expanded");
+      if (livingNotchHubEl) livingNotchHubEl.classList.remove("is-expanded");
+      livingNotchBackdropEl.classList.add("hidden");
+    }
     if (wbInlineAddBackdropEl) wbInlineAddBackdropEl.classList.add("hidden");
 
     switch (action.kind) {
@@ -8777,6 +10002,9 @@
         break;
       case "alert":
         showFloatingAlertPopup(action);
+        break;
+      case "notch-hub":
+        openLivingNotchHub(action.snapshot || {});
         break;
       default:
         maybeAutoReturnToWallpaper();
@@ -9269,6 +10497,23 @@
   });
 
   // Wire Floating Always-On-Top Alert Popup buttons
+  if (floatingAlertPrimaryBtn) {
+    floatingAlertPrimaryBtn.addEventListener("click", () => {
+      const pAct = activeAlertState && activeAlertState.primaryAction;
+      if (pAct) {
+        if (pAct.kind === "open-url" && pAct.url) {
+          if (hasTauri()) {
+            window.__TAURI__.core.invoke("open_external_url", { url: pAct.url }).catch(() => {});
+          } else {
+            window.open(pAct.url, "_blank");
+          }
+        } else if (pAct.kind === "complete-task" && hasTauri()) {
+          window.__TAURI__.core.invoke("emit_clock_action", { action: pAct }).catch(() => {});
+        }
+      }
+      closeFloatingAlertPopup();
+    });
+  }
   if (floatingAlertStopBtn) {
     floatingAlertStopBtn.addEventListener("click", () => {
       if (hasTauri()) {
@@ -9291,6 +10536,16 @@
   }
   if (floatingAlertSnoozeBtn) {
     floatingAlertSnoozeBtn.addEventListener("click", () => {
+      const snoozeTask = activeAlertState && activeAlertState.snoozeTask;
+      if (snoozeTask && hasTauri()) {
+        window.__TAURI__.core
+          .invoke("emit_clock_action", {
+            action: { kind: "snooze-task", boardId: snoozeTask.boardId, taskId: snoozeTask.taskId, minutes: 5 },
+          })
+          .catch(() => {});
+        closeFloatingAlertPopup();
+        return;
+      }
       const snoozeLabel = (activeAlertState && activeAlertState.desc) || "Pengingat";
       const snoozeClockId = (activeAlertState && activeAlertState.clockId) || null;
       if (hasTauri()) {
@@ -9301,6 +10556,132 @@
           .catch(() => {});
       }
       closeFloatingAlertPopup();
+    });
+  }
+
+  // Wire Living Dynamic Notch Hub (Hover tepi atas tengah layar + auto-hide saat kursor keluar)
+  if (livingNotchBackdropEl) {
+    livingNotchBackdropEl.addEventListener("pointerdown", (e) => {
+      if (e.target === livingNotchBackdropEl) closeLivingNotchHub(true);
+    });
+    livingNotchBackdropEl.addEventListener("pointermove", (e) => {
+      if (!livingNotchHubEl || !livingNotchHubEl.classList.contains("is-expanded")) return;
+      if (isPointInNotchGraceZone(e.clientX, e.clientY)) {
+        cancelNotchAutoHide();
+      } else {
+        scheduleNotchAutoHide(220);
+      }
+    });
+  }
+  if (livingNotchHubEl) {
+    livingNotchHubEl.addEventListener("pointerenter", cancelNotchAutoHide);
+  }
+  if (IS_OVERLAY) {
+    document.addEventListener("mouseleave", () => {
+      if (livingNotchHubEl && livingNotchHubEl.classList.contains("is-expanded")) {
+        scheduleNotchAutoHide(200);
+      }
+    });
+    window.addEventListener("blur", () => {
+      if (livingNotchHubEl && livingNotchHubEl.classList.contains("is-expanded")) {
+        closeLivingNotchHub(true);
+      }
+    });
+  }
+  if (notchTodoInputEl) {
+    notchTodoInputEl.addEventListener("focus", cancelNotchAutoHide);
+    notchTodoInputEl.addEventListener("blur", () => scheduleNotchAutoHide(320));
+  }
+  notchTabBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      switchNotchTab(btn.dataset.notchTab || "home");
+    });
+  });
+  notchFocusPresetBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mins = Number(btn.dataset.mins) || 25;
+      if (hasTauri()) {
+        window.__TAURI__.core
+          .invoke("emit_clock_action", { action: { kind: "start-timer", minutes: mins } })
+          .catch(() => {});
+      }
+      renderNotchFocusPane({ text: `${String(mins).padStart(2, "0")}:00`, label: `Fokus ${mins} mnt` }, []);
+    });
+  });
+  if (notchFocusStopBtn) {
+    notchFocusStopBtn.addEventListener("click", () => {
+      if (hasTauri()) {
+        window.__TAURI__.core
+          .invoke("emit_clock_action", { action: { kind: "stop-timer" } })
+          .catch(() => {});
+      }
+      renderNotchFocusPane(null, []);
+    });
+  }
+  if (notchHubCloseBtn) {
+    notchHubCloseBtn.addEventListener("click", () => closeLivingNotchHub(true));
+  }
+  function openModalFromNotch(kind) {
+    cancelNotchAutoHide();
+    if (notchCollapseTimer) { clearTimeout(notchCollapseTimer); notchCollapseTimer = null; }
+    if (livingNotchBackdropEl) {
+      livingNotchBackdropEl.classList.remove("is-expanded");
+      livingNotchBackdropEl.classList.add("hidden");
+    }
+    if (livingNotchHubEl) livingNotchHubEl.classList.remove("is-expanded");
+    if (hasTauri()) {
+      window.__TAURI__.core.invoke("open_overlay", { action: { kind } }).catch(() => {});
+    }
+  }
+  if (notchActVaultBtn) {
+    notchActVaultBtn.addEventListener("click", () => openModalFromNotch("vault"));
+  }
+  if (notchActMailboxBtn) {
+    notchActMailboxBtn.addEventListener("click", () => openModalFromNotch("mailbox"));
+  }
+  if (notchActSettingsBtn) {
+    notchActSettingsBtn.addEventListener("click", () => openModalFromNotch("settings"));
+  }
+  if (notchBtnPrev) {
+    notchBtnPrev.addEventListener("click", () => {
+      if (hasTauri()) window.__TAURI__.core.invoke("smtc_control", { action: "prev" }).catch(() => {});
+    });
+  }
+  if (notchBtnPlay) {
+    notchBtnPlay.addEventListener("click", () => {
+      if (hasTauri()) window.__TAURI__.core.invoke("smtc_control", { action: "toggle" }).catch(() => {});
+    });
+  }
+  if (notchBtnNext) {
+    notchBtnNext.addEventListener("click", () => {
+      if (hasTauri()) window.__TAURI__.core.invoke("smtc_control", { action: "next" }).catch(() => {});
+    });
+  }
+  if (notchAgendaMeetBtn) {
+    notchAgendaMeetBtn.addEventListener("click", () => {
+      if (!notchMeetUrl) return;
+      if (hasTauri()) {
+        window.__TAURI__.core.invoke("open_external_url", { url: notchMeetUrl }).catch(() => {});
+      } else {
+        window.open(notchMeetUrl, "_blank");
+      }
+      closeLivingNotchHub();
+    });
+  }
+  if (notchTodoFormEl && notchTodoInputEl) {
+    notchTodoFormEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = notchTodoInputEl.value.trim();
+      if (!text || !board) return;
+      const firstWb = board.items.find((it) => it.type === "whiteboard");
+      if (!firstWb) {
+        showToast("Tambahkan widget To-Do List di papan terlebih dahulu");
+        return;
+      }
+      addWhiteboardTask(firstWb.id, text, null);
+      notchTodoInputEl.value = "";
+      showToast(`📌 Ditambahkan ke ${firstWb.title || "To-Do List"}`);
+      closeLivingNotchHub();
     });
   }
   if (polaroidFormEl) {
@@ -9361,6 +10742,29 @@
   if (btnInstallUpdate) {
     btnInstallUpdate.addEventListener("click", () => installAppUpdate());
   }
+  if (btnOpenQuickGuide) {
+    btnOpenQuickGuide.addEventListener("click", openQuickGuideModal);
+  }
+  if (btnSpawnGuideBook) {
+    btnSpawnGuideBook.addEventListener("click", () => {
+      spawnGuideBookOnShelf();
+      toggleSettingsPanel(false);
+      maybeAutoReturnToWallpaper();
+    });
+  }
+  if (guideCloseBtn) guideCloseBtn.addEventListener("click", closeQuickGuideModal);
+  if (guideDoneBtn) guideDoneBtn.addEventListener("click", closeQuickGuideModal);
+  if (guideSpawnBookBtn) {
+    guideSpawnBookBtn.addEventListener("click", () => {
+      spawnGuideBookOnShelf();
+      closeQuickGuideModal();
+    });
+  }
+  if (guideBackdropEl) {
+    guideBackdropEl.addEventListener("click", (e) => {
+      if (e.target === guideBackdropEl) closeQuickGuideModal();
+    });
+  }
   if (inputAutostartEl) {
     inputAutostartEl.addEventListener("change", async () => {
       if (!hasTauri()) return;
@@ -9389,6 +10793,46 @@
       showToast(nextStyle === "pill" ? "Gaya notifikasi: Floating Dynamic Island Pill" : "Gaya notifikasi: Top-Center Dynamic Notch");
     });
   });
+  notchVisBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!board) return;
+      if (!board.settings) board.settings = {};
+      const nextVis = btn.dataset.notchVis || "auto";
+      board.settings.livingNotchVisibility = nextVis;
+      board.settings.livingNotch = nextVis !== "off";
+      syncLivingNotchSetting();
+      saveBoardData();
+      const label =
+        nextVis === "always"
+          ? "✨ Living Notch: Selalu Tampil"
+          : nextVis === "off"
+          ? "Living Notch dinonaktifkan"
+          : "✨ Living Notch: Otomatis saat ada aplikasi";
+      showToast(label);
+    });
+  });
+  notchThemeModeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!board) return;
+      if (!board.settings) board.settings = {};
+      const nextMode = btn.dataset.notchTheme === "stealth" ? "stealth" : "theme";
+      board.settings.notchThemeMode = nextMode;
+      applyNotchThemeModeUI();
+      saveBoardData();
+      showToast(nextMode === "stealth" ? "Notch: Stealth Dark aktif" : "Notch: Mengikuti Tema Papan");
+    });
+  });
+  notchIdleModeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!board) return;
+      if (!board.settings) board.settings = {};
+      const nextIdle = btn.dataset.notchIdle === "clock" ? "clock" : "thin";
+      board.settings.livingNotchIdleMode = nextIdle;
+      syncLivingNotchSetting();
+      saveBoardData();
+      showToast(nextIdle === "clock" ? "Gaya idle Notch: Jam Saat Ini" : "Gaya idle Notch: Garis Tipis");
+    });
+  });
   if (btnTestAlertStyle) {
     btnTestAlertStyle.addEventListener("click", () => {
       playFlipClockChime();
@@ -9407,6 +10851,14 @@
     wbInlineAddBackdropEl.addEventListener("pointerdown", (e) => {
       if (e.target === wbInlineAddBackdropEl) closeInlineAddTask();
     });
+    if (wbInlinePrioBtn) {
+      wbInlinePrioBtn.addEventListener("click", () => {
+        const idx = PRIORITY_ORDER.indexOf(normalizePriority(wbInlineAddPriority));
+        wbInlineAddPriority = PRIORITY_ORDER[(idx + 1) % PRIORITY_ORDER.length];
+        syncInlinePrioBtnUI();
+        if (wbInlineAddTextEl) wbInlineAddTextEl.focus();
+      });
+    }
     if (wbInlineDueToggleEl && wbInlineDueWrapEl) {
       wbInlineDueToggleEl.addEventListener("click", () => {
         const willShow = wbInlineDueWrapEl.classList.contains("hidden");
@@ -9433,10 +10885,72 @@
       const dueRaw = wbInlineAddDueEl ? wbInlineAddDueEl.value.trim() : "";
       const dueIso = dueRaw ? new Date(dueRaw).toISOString() : null;
       const targetBoardId = wbInlineAddBoardId;
+      const prioVal = wbInlineAddPriority || null;
       closeInlineAddTask();
-      addWhiteboardTask(targetBoardId, text, dueIso);
+      addWhiteboardTask(targetBoardId, text, dueIso, prioVal);
     });
   }
+  function renderModalSubtasksList() {
+    if (!taskSubtasksListEl) return;
+    taskSubtasksListEl.innerHTML = "";
+    for (const st of modalTaskSubtasks) {
+      const row = document.createElement("div");
+      row.className = `task-subtask-edit-row${st.done ? " is-done" : ""}`;
+      const chk = document.createElement("input");
+      chk.type = "checkbox";
+      chk.checked = Boolean(st.done);
+      chk.addEventListener("change", () => {
+        st.done = chk.checked;
+        row.classList.toggle("is-done", st.done);
+      });
+      const txt = document.createElement("span");
+      txt.textContent = st.text;
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "task-subtask-del-btn";
+      del.textContent = "×";
+      del.title = "Hapus sub-tugas";
+      del.addEventListener("click", () => {
+        modalTaskSubtasks = modalTaskSubtasks.filter((x) => x.id !== st.id);
+        renderModalSubtasksList();
+      });
+      row.appendChild(chk);
+      row.appendChild(txt);
+      row.appendChild(del);
+      taskSubtasksListEl.appendChild(row);
+    }
+  }
+
+  function addModalSubtaskFromInput() {
+    if (!taskSubtaskInputEl) return;
+    const text = taskSubtaskInputEl.value.trim();
+    if (!text) return;
+    modalTaskSubtasks.push({ id: generateId("st"), text, done: false });
+    taskSubtaskInputEl.value = "";
+    renderModalSubtasksList();
+    taskSubtaskInputEl.focus();
+  }
+
+  if (taskSubtaskAddBtn) {
+    taskSubtaskAddBtn.addEventListener("click", addModalSubtaskFromInput);
+  }
+  if (taskSubtaskInputEl) {
+    taskSubtaskInputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addModalSubtaskFromInput();
+      }
+    });
+  }
+
+  taskPriorityChips.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      modalTaskPriority = normalizePriority(btn.dataset.prio || "");
+      taskPriorityChips.forEach((b) => {
+        b.classList.toggle("active", (b.dataset.prio || "") === modalTaskPriority);
+      });
+    });
+  });
   btnGoogleConnect.addEventListener("click", startGoogleLogin);
   btnGoogleSync.addEventListener("click", () => fetchCalendarMonthEvents(true));
   btnGoogleDisconnect.addEventListener("click", disconnectGoogle);
@@ -9756,8 +11270,14 @@
 
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      if (wbInlineAddBackdropEl && !wbInlineAddBackdropEl.classList.contains("hidden")) {
+      if (livingNotchHubEl && livingNotchHubEl.classList.contains("is-expanded")) {
+        closeLivingNotchHub(true);
+      } else if (floatingAlertWrapEl && !floatingAlertWrapEl.classList.contains("hidden")) {
+        closeFloatingAlertPopup();
+      } else if (wbInlineAddBackdropEl && !wbInlineAddBackdropEl.classList.contains("hidden")) {
         closeInlineAddTask();
+      } else if (guideBackdropEl && !guideBackdropEl.classList.contains("hidden")) {
+        closeQuickGuideModal();
       } else if (!modalBackdropEl.classList.contains("hidden")) {
         closeModal();
       } else if (!dockScBackdropEl.classList.contains("hidden")) {
@@ -9832,8 +11352,14 @@
             if (!IS_OVERLAY) {
               resetAllRopeStates();
               renderBoard(false);
-            } else if (!trashBackdropEl.classList.contains("hidden")) {
-              renderTrashModal();
+              pushLivingNotchIdleState(true);
+            } else {
+              if (!trashBackdropEl.classList.contains("hidden")) {
+                renderTrashModal();
+              }
+              if (livingNotchBackdropEl && livingNotchBackdropEl.classList.contains("is-idle")) {
+                showLivingNotchIdlePill();
+              }
             }
           });
 
@@ -9841,6 +11367,32 @@
             await window.__TAURI__.event.listen("overlay-open-action", (event) => {
               handleOverlayAction(event.payload);
             });
+            await window.__TAURI__.event.listen("living-notch-idle", () => {
+              showLivingNotchIdlePill();
+            });
+            await window.__TAURI__.event.listen("living-notch-idle-state", (event) => {
+              if (event.payload) {
+                applyLivingNotchIdleVisual(event.payload);
+              }
+            });
+            await window.__TAURI__.event.listen("living-notch-enabled", (event) => {
+              if (board) {
+                if (!board.settings) board.settings = {};
+                board.settings.livingNotch = Boolean(event.payload);
+                if (!event.payload) board.settings.livingNotchVisibility = "off";
+                else if (board.settings.livingNotchVisibility === "off") board.settings.livingNotchVisibility = "auto";
+              }
+              showLivingNotchIdlePill();
+            });
+            await window.__TAURI__.event.listen("smtc-changed", (event) => {
+              if (event.payload) {
+                smtcState = event.payload;
+                if (livingNotchBackdropEl && !livingNotchBackdropEl.classList.contains("hidden")) {
+                  renderLivingNotchMusic(smtcState);
+                }
+              }
+            });
+            showLivingNotchIdlePill();
           } else {
             await window.__TAURI__.event.listen("board-mode-changed", (event) => {
               applyBoardModeUI(event.payload);
@@ -9854,6 +11406,7 @@
             await window.__TAURI__.event.listen("smtc-changed", (event) => {
               if (event.payload) {
                 applySmtcState(event.payload);
+                pushLivingNotchIdleState();
               }
             });
             window.__TAURI__.core
@@ -9890,7 +11443,57 @@
                   tickFlipClocks();
                   showToast(`💤 Snooze ${mins} menit aktif`);
                 }
+              } else if (act.kind === "complete-task") {
+                const wb = board && board.items.find((it) => it.id === act.boardId && it.type === "whiteboard");
+                const t = wb && Array.isArray(wb.tasks) && wb.tasks.find((x) => x.id === act.taskId);
+                if (t) {
+                  t.done = true;
+                  t.doneAt = new Date().toISOString();
+                  renderBoard(false);
+                  saveBoardData();
+                  showToast(`✓ Selesai: ${t.text}`);
+                }
+              } else if (act.kind === "snooze-task") {
+                const wb = board && board.items.find((it) => it.id === act.boardId && it.type === "whiteboard");
+                const t = wb && Array.isArray(wb.tasks) && wb.tasks.find((x) => x.id === act.taskId);
+                if (t) {
+                  const mins = Math.max(1, Number(act.minutes) || 5);
+                  t.dueAt = new Date(Date.now() + mins * 60 * 1000).toISOString();
+                  renderBoard(false);
+                  saveBoardData();
+                  showToast(`💤 Tenggat ditunda ${mins} menit`);
+                }
+              } else if (act.kind === "start-timer") {
+                const mins = Math.max(1, Number(act.minutes) || 25);
+                const clockItem = board && board.items.find((it) => it.type === "clock");
+                if (clockItem) {
+                  clockItem.timerEndMs = Date.now() + mins * 60 * 1000;
+                  clockItem.timerLabel = `Fokus ${mins} mnt`;
+                  saveBoardData();
+                  tickFlipClocks();
+                  pushLivingNotchIdleState(true);
+                  showToast(`⏱ Timer Fokus ${mins} menit dimulai`);
+                } else {
+                  showToast("Tambahkan Flip Clock di papan untuk memakai Timer");
+                }
+              } else if (act.kind === "stop-timer") {
+                const clockItem = board && board.items.find((it) => it.type === "clock");
+                if (clockItem) {
+                  clockItem.timerEndMs = null;
+                  clockItem.timerLabel = null;
+                  saveBoardData();
+                  tickFlipClocks();
+                  pushLivingNotchIdleState(true);
+                  showToast("⏱ Timer dihentikan");
+                }
               }
+            });
+            await window.__TAURI__.event.listen("request-notch-hub", () => {
+              if (!isLivingNotchEnabled()) return;
+              const snapshot = buildLivingNotchSnapshot();
+              window.__TAURI__.core
+                .invoke("open_overlay", { action: { kind: "notch-hub", snapshot } })
+                .catch(() => {});
             });
             await window.__TAURI__.event.listen("mailbox-sent-fx", () => {
               triggerMailboxSentFx();
@@ -9898,6 +11501,8 @@
             setInterval(() => {
               tickFlipClocks();
               checkCalendarNoteReminders();
+              checkProactiveNotchAlerts();
+              pushLivingNotchIdleState();
             }, 1000);
           }
 
@@ -9946,6 +11551,7 @@
         }
         if (!IS_OVERLAY) {
           syncInteractiveRects();
+          syncLivingNotchSetting();
         }
         await refreshGoogleAuthStatus();
         if (googleAuth.connected && !IS_OVERLAY) {

@@ -31,25 +31,30 @@ pub struct WallpaperWheelPayload {
 enum HookMsg {
     Pointer(WallpaperPointerPayload),
     Wheel(WallpaperWheelPayload),
+    NotchPeek,
 }
 
 #[cfg(windows)]
 mod imp {
     use super::{HookMsg, InteractiveRect, WallpaperPointerPayload, WallpaperWheelPayload};
     use std::ptr::null_mut;
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
     use std::sync::{mpsc, Arc, OnceLock, RwLock};
     use tauri::{AppHandle, Emitter};
     use windows_sys::Win32::Foundation::{LPARAM, LRESULT, POINT, WPARAM};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         CallNextHookEx, DispatchMessageW, GetClassNameW, GetCursorPos, GetMessageW,
-        SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx, WindowFromPoint, MSG,
-        MSLLHOOKSTRUCT, WH_MOUSE_LL, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
+        GetSystemMetrics, SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx,
+        WindowFromPoint, MSG, MSLLHOOKSTRUCT, SM_CXSCREEN, WH_MOUSE_LL, WM_LBUTTONDOWN,
+        WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
     };
 
     struct HookSharedState {
         enabled: AtomicBool,
         capturing: AtomicBool,
+        living_notch: AtomicBool,
+        notch_armed: AtomicBool,
+        notch_center_x: AtomicI32,
         rects: RwLock<Vec<InteractiveRect>>,
         tx: mpsc::Sender<HookMsg>,
     }
@@ -111,6 +116,18 @@ mod imp {
                             }
                         }
                         WM_MOUSEMOVE => {
+                            let cx = state.notch_center_x.load(Ordering::Relaxed);
+                            let in_notch_zone =
+                                cx > 0 && info.pt.y <= 22 && (info.pt.x - cx).abs() <= 135;
+                            if !in_notch_zone && (info.pt.y > 36 || (info.pt.x - cx).abs() > 165) {
+                                state.notch_armed.store(true, Ordering::Relaxed);
+                            } else if in_notch_zone
+                                && !state.capturing.load(Ordering::Relaxed)
+                                && state.living_notch.load(Ordering::Relaxed)
+                                && state.notch_armed.swap(false, Ordering::Relaxed)
+                            {
+                                let _ = state.tx.send(HookMsg::NotchPeek);
+                            }
                             if state.capturing.load(Ordering::Relaxed) {
                                 let _ = state.tx.send(HookMsg::Pointer(WallpaperPointerPayload {
                                     phase: "move".into(),
@@ -174,9 +191,13 @@ mod imp {
         }
 
         let (tx, rx) = mpsc::channel::<HookMsg>();
+        let screen_w = unsafe { GetSystemMetrics(SM_CXSCREEN) };
         let shared = Arc::new(HookSharedState {
             enabled: AtomicBool::new(false),
             capturing: AtomicBool::new(false),
+            living_notch: AtomicBool::new(true),
+            notch_armed: AtomicBool::new(true),
+            notch_center_x: AtomicI32::new(if screen_w > 0 { screen_w / 2 } else { 960 }),
             rects: RwLock::new(Vec::new()),
             tx,
         });
@@ -213,6 +234,9 @@ mod imp {
                             }
                             HookMsg::Wheel(w) => {
                                 let _ = app.emit("wallpaper-wheel", w);
+                            }
+                            HookMsg::NotchPeek => {
+                                let _ = app.emit_to("main", "request-notch-hub", true);
                             }
                         }
                     }
@@ -255,6 +279,12 @@ mod imp {
         }
     }
 
+    pub fn set_living_notch_enabled(enabled: bool) {
+        if let Some(state) = SHARED.get() {
+            state.living_notch.store(enabled, Ordering::Relaxed);
+        }
+    }
+
     pub fn update_interactive_rects(new_rects: Vec<InteractiveRect>) {
         if let Some(state) = SHARED.get() {
             if let Ok(mut guard) = state.rects.write() {
@@ -271,7 +301,10 @@ mod imp {
 
     pub fn start_mouse_hook(_app: AppHandle) {}
     pub fn set_hook_enabled(_enabled: bool) {}
+    pub fn set_living_notch_enabled(_enabled: bool) {}
     pub fn update_interactive_rects(_new_rects: Vec<InteractiveRect>) {}
 }
 
-pub use imp::{set_hook_enabled, start_mouse_hook, update_interactive_rects};
+pub use imp::{
+    set_hook_enabled, set_living_notch_enabled, start_mouse_hook, update_interactive_rects,
+};

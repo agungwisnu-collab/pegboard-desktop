@@ -114,24 +114,39 @@
       </div>
     </aside>
 
-    <!-- Centered Settings Modal (dipisah antara tab Ukuran & Tata Letak dan tab Tema) -->
+    <!-- Centered Settings Modal (Sidebar 4 Kategori) -->
     <div id="settings-panel" class="modal-backdrop settings-backdrop hidden" role="dialog" aria-modal="true" aria-label="Pengaturan Pegboard">
       <div class="modal-card settings-modal-card">
         <header class="modal-header settings-header">
           <div class="settings-header-title">
             <h2>Pengaturan Pegboard</h2>
-            <div class="settings-tabs" role="tablist" aria-label="Kategori Pengaturan">
-              <button type="button" class="settings-tab-btn active" data-settings-tab="size" role="tab" aria-selected="true">📐 Ukuran &amp; Grid</button>
-              <button type="button" class="settings-tab-btn" data-settings-tab="theme" role="tab" aria-selected="false">🎨 Tema Pegboard</button>
-              <button type="button" class="settings-tab-btn" data-settings-tab="update" role="tab" aria-selected="false">⚙️ Sistem &amp; Update</button>
-            </div>
           </div>
           <button id="settings-close" type="button" class="icon-btn" aria-label="Tutup pengaturan">×</button>
         </header>
 
-        <div class="settings-body">
+        <div class="settings-shell">
+          <nav class="settings-sidebar" role="tablist" aria-label="Kategori Pengaturan">
+            <button type="button" class="settings-tab-btn active" data-settings-tab="theme" role="tab" aria-selected="true">
+              <span class="settings-nav-ico" aria-hidden="true">🎨</span>
+              <span>Tampilan &amp; Tema</span>
+            </button>
+            <button type="button" class="settings-tab-btn" data-settings-tab="size" role="tab" aria-selected="false">
+              <span class="settings-nav-ico" aria-hidden="true">📐</span>
+              <span>Papan &amp; Ukuran</span>
+            </button>
+            <button type="button" class="settings-tab-btn" data-settings-tab="notch" role="tab" aria-selected="false">
+              <span class="settings-nav-ico" aria-hidden="true">✨</span>
+              <span>Notch &amp; Notifikasi</span>
+            </button>
+            <button type="button" class="settings-tab-btn" data-settings-tab="update" role="tab" aria-selected="false">
+              <span class="settings-nav-ico" aria-hidden="true">⚙️</span>
+              <span>Sistem &amp; Integrasi</span>
+            </button>
+          </nav>
+
+          <div class="settings-body">
           <!-- TAB 1: UKURAN & TATA LETAK -->
-          <div id="settings-tab-size" class="settings-tab-pane">
+          <div id="settings-tab-size" class="settings-tab-pane hidden">
             <div class="settings-grid-2col">
               <div class="setting-group">
                 <div class="setting-row-head">
@@ -249,24 +264,11 @@
                   </div>
                 </div>
               </div>
-
-              <div class="setting-group">
-                <div class="setting-row-head">
-                  <span class="field-label">Google Calendar &amp; Meet</span>
-                  <span id="google-status-text" class="setting-value">Belum terhubung</span>
-                </div>
-                <p class="setting-hint">Hubungkan akun Google untuk menampilkan agenda &amp; tombol Meet langsung di widget Kalender.</p>
-                <div class="preset-chips">
-                  <button id="btn-google-connect" type="button" class="btn-primary btn-sm">Hubungkan Google</button>
-                  <button id="btn-google-sync" type="button" class="btn-secondary btn-sm hidden">↻ Sync</button>
-                  <button id="btn-google-disconnect" type="button" class="btn-danger-sm hidden">Putuskan</button>
-                </div>
-              </div>
             </div>
           </div>
 
-          <!-- TAB 2: TEMA PEGBOARD -->
-          <div id="settings-tab-theme" class="settings-tab-pane hidden">
+          <!-- TAB 2: TAMPILAN & TEMA PEGBOARD -->
+          <div id="settings-tab-theme" class="settings-tab-pane">
             <div class="setting-group setting-group--theme">
               <div class="setting-row-head">
                 <span class="field-label">Pilih Tema Pegboard</span>
@@ -314,26 +316,21 @@
                   </span>
                   <span class="theme-card-desc">Kertas vintage, washi tape, outline tinta &amp; paper cutout.</span>
                 </button>
+                <button type="button" class="theme-card" data-theme-id="midnight">
+                  <span class="theme-card-preview theme-preview--midnight" aria-hidden="true"></span>
+                  <span class="theme-card-title-row">
+                    <span class="theme-card-name">Midnight Dark</span>
+                    <span class="theme-active-badge">Aktif</span>
+                  </span>
+                  <span class="theme-card-desc">Papan gelap slate-charcoal, lubang lembut, nyaman di malam hari.</span>
+                </button>
               </div>
             </div>
           </div>
 
-          <!-- TAB 3: SISTEM & ONE-CLICK AUTO-UPDATE -->
-          <div id="settings-tab-update" class="settings-tab-pane hidden">
-            <div class="setting-group autostart-card">
-              <div class="autostart-row">
-                <div>
-                  <span class="field-label">Mulai Otomatis (Windows Startup)</span>
-                  <p class="setting-hint" style="margin: 2px 0 0;">Jalankan Pegboard Desktop otomatis sebagai wallpaper setiap kali Windows menyala.</p>
-                </div>
-                <label class="toggle-switch" title="Aktifkan/nonaktifkan Autostart saat Windows menyala">
-                  <input id="input-autostart" type="checkbox" />
-                  <span class="toggle-slider"></span>
-                </label>
-              </div>
-            </div>
-
-            <div class="setting-group alert-style-card" style="margin-top: 12px;">
+          <!-- TAB 3: NOTCH & NOTIFIKASI -->
+          <div id="settings-tab-notch" class="settings-tab-pane hidden">
+            <div class="setting-group alert-style-card">
               <div class="setting-row-head">
                 <span class="field-label">Gaya Pop-Up Notifikasi (Always-On-Top)</span>
                 <button id="btn-test-alert-style" type="button" class="btn-secondary btn-xs">🔔 Tes</button>
@@ -351,13 +348,75 @@
                   <span class="alert-style-sub">Kapsul melayang ringan di tengah atas</span>
                 </button>
               </div>
+              <div class="living-notch-settings-block">
+                <div class="living-notch-subrow">
+                  <div>
+                    <span class="field-label">✨ Living Dynamic Notch (Tampilan)</span>
+                    <p class="setting-hint" style="margin: 2px 0 6px;">Mode Otomatis menyembunyikan notch saat melihat Desktop atau video Fullscreen.</p>
+                  </div>
+                  <div class="preset-chips" id="notch-visibility-picker">
+                    <button type="button" class="chip-btn active" data-notch-vis="auto">Otomatis (Aplikasi)</button>
+                    <button type="button" class="chip-btn" data-notch-vis="always">Selalu Tampil</button>
+                    <button type="button" class="chip-btn" data-notch-vis="off">Nonaktif</button>
+                  </div>
+                </div>
+                <div class="living-notch-subrow" id="notch-idle-mode-row">
+                  <div>
+                    <span class="field-label">Gaya Notch Saat Idle (Tidak Ada Aktivitas)</span>
+                    <p class="setting-hint" style="margin: 2px 0 6px;">Saat musik/timer/meeting aktif, notch otomatis melebar menampilkan info live.</p>
+                  </div>
+                  <div class="preset-chips" id="notch-idle-mode-picker">
+                    <button type="button" class="chip-btn active" data-notch-idle="thin">Garis Tipis</button>
+                    <button type="button" class="chip-btn" data-notch-idle="clock">Jam Saat Ini</button>
+                  </div>
+                </div>
+                <div class="living-notch-subrow" id="notch-theme-mode-row">
+                  <div>
+                    <span class="field-label">Warna Living Notch</span>
+                    <p class="setting-hint" style="margin: 2px 0 6px;">Stealth Dark menjaga notch tetap gelap minimalis di atas titlebar gelap meskipun tema papan terang.</p>
+                  </div>
+                  <div class="preset-chips" id="notch-theme-mode-picker">
+                    <button type="button" class="chip-btn active" data-notch-theme="theme">Ikuti Tema Papan</button>
+                    <button type="button" class="chip-btn" data-notch-theme="stealth">Stealth Dark</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: SISTEM, INTEGRASI & PEMBARUAN -->
+          <div id="settings-tab-update" class="settings-tab-pane hidden">
+            <div class="setting-group">
+              <div class="setting-row-head">
+                <span class="field-label">Google Calendar &amp; Meet</span>
+                <span id="google-status-text" class="setting-value">Belum terhubung</span>
+              </div>
+              <p class="setting-hint">Hubungkan akun Google untuk menampilkan agenda &amp; tombol Meet langsung di widget Kalender &amp; Living Notch.</p>
+              <div class="preset-chips">
+                <button id="btn-google-connect" type="button" class="btn-primary btn-sm">Hubungkan Google</button>
+                <button id="btn-google-sync" type="button" class="btn-secondary btn-sm hidden">↻ Sync</button>
+                <button id="btn-google-disconnect" type="button" class="btn-danger-sm hidden">Putuskan</button>
+              </div>
+            </div>
+
+            <div class="setting-group autostart-card" style="margin-top: 12px;">
+              <div class="autostart-row">
+                <div>
+                  <span class="field-label">Mulai Otomatis (Windows Startup)</span>
+                  <p class="setting-hint" style="margin: 2px 0 0;">Jalankan Pegboard Desktop otomatis sebagai wallpaper setiap kali Windows menyala.</p>
+                </div>
+                <label class="toggle-switch" title="Aktifkan/nonaktifkan Autostart saat Windows menyala">
+                  <input id="input-autostart" type="checkbox" />
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
             </div>
 
             <div class="setting-group update-card" style="margin-top: 12px;">
               <div class="update-version-row">
                 <div>
                   <span class="field-label">Pembaruan Aplikasi</span>
-                  <div class="update-cur-ver">Versi terpasang: <strong id="update-cur-ver">v0.1.0</strong></div>
+                  <div class="update-cur-ver">Versi terpasang: <strong id="update-cur-ver">...</strong></div>
                 </div>
                 <span id="update-status-pill" class="update-status-pill">Siap dicek</span>
               </div>
@@ -386,6 +445,19 @@
                 <button id="btn-install-update" type="button" class="btn-primary hidden">⬇️ Update Sekarang</button>
               </div>
             </div>
+
+            <div class="setting-group guide-settings-card" style="margin-top: 12px;">
+              <div class="setting-row-head">
+                <span class="field-label">📖 Panduan &amp; Shortcut Cepat</span>
+                <span class="setting-value">Offline</span>
+              </div>
+              <p class="setting-hint" style="margin: 2px 0 8px;">Pelajari cara pakai Living Notch, Prioritas &amp; Sub-Tugas, shortcut Brankas, atau taruh ulang Buku Panduan di rak kayu.</p>
+              <div class="preset-chips">
+                <button id="btn-open-quick-guide" type="button" class="btn-primary btn-sm">📖 Buka Panduan Cepat</button>
+                <button id="btn-spawn-guide-book" type="button" class="btn-secondary btn-sm">+ Taruh Buku Panduan di Rak</button>
+              </div>
+            </div>
+          </div>
           </div>
         </div>
       </div>
@@ -413,11 +485,30 @@
         <label id="item-text-label" class="field-label" for="item-text">Isi</label>
         <textarea id="item-text" rows="3" maxlength="240" placeholder="Tulis sesuatu..."></textarea>
 
+        <div id="task-priority-group" class="task-due-group hidden">
+          <span class="field-label">Prioritas (Opsional)</span>
+          <div class="preset-chips" id="task-priority-chips">
+            <button type="button" class="chip-btn active" data-prio="">Normal</button>
+            <button type="button" class="chip-btn prio-chip--high" data-prio="high">▲ Tinggi</button>
+            <button type="button" class="chip-btn prio-chip--medium" data-prio="medium">= Sedang</button>
+            <button type="button" class="chip-btn prio-chip--low" data-prio="low">▼ Rendah</button>
+          </div>
+        </div>
+
         <div id="task-due-group" class="task-due-group hidden">
           <label class="field-label" for="task-due-input">Reminder Tanggal &amp; Waktu (Opsional)</label>
           <div class="task-due-row">
             <input id="task-due-input" class="text-input text-input--sm" type="datetime-local" />
             <button id="task-due-clear" type="button" class="btn-secondary btn-sm" title="Hapus reminder">Hapus</button>
+          </div>
+        </div>
+
+        <div id="task-subtasks-group" class="task-due-group hidden">
+          <span class="field-label">Sub-Tugas / Checklist (Opsional)</span>
+          <div id="task-subtasks-list" class="task-subtasks-list"></div>
+          <div class="task-due-row">
+            <input id="task-subtask-input" class="text-input text-input--sm" type="text" maxlength="140" placeholder="Tambah sub-tugas..." />
+            <button id="task-subtask-add-btn" type="button" class="btn-secondary btn-sm">+ Sub</button>
           </div>
         </div>
 
@@ -938,10 +1029,182 @@
       <span id="floating-alert-desc" class="floating-alert-desc">Standup Harian</span>
       <span id="floating-alert-title" class="hidden"></span>
       <div class="floating-alert-actions">
+        <button id="floating-alert-primary" type="button" class="alert-act-btn alert-act-btn--primary hidden">🔗 Join Meet</button>
         <button id="floating-alert-snooze" type="button" class="alert-act-btn alert-act-btn--snooze" title="Tunda 5 menit">💤 5m</button>
         <button id="floating-alert-stop" type="button" class="alert-act-btn alert-act-btn--stop">Matikan</button>
         <button id="floating-alert-close" type="button" class="alert-act-close" aria-label="Tutup">×</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Living Dynamic Notch Hub (Menyatu ke tepi atas tengah layar — 0px gap) -->
+  <div id="living-notch-backdrop" class="living-notch-backdrop hidden" data-alert-style="notch">
+    <div id="living-notch-hub" class="living-notch-hub" role="dialog" aria-label="Living Dynamic Notch">
+      <!-- Glanceable Idle Pill Bar (P0 Jam / P1 Timer / P2 Meeting <=15m / P3 Musik / P4 Split) -->
+      <div id="notch-idle-bar" class="notch-idle-bar hidden" aria-hidden="true">
+        <span id="notch-idle-primary" class="notch-idle-seg"></span>
+        <span id="notch-idle-sep" class="notch-idle-sep hidden">•</span>
+        <span id="notch-idle-secondary" class="notch-idle-seg hidden"></span>
+      </div>
+      <span id="notch-idle-release-dot" class="notch-idle-release-dot hidden" aria-hidden="true"></span>
+
+      <div class="living-notch-inner">
+        <!-- Baris Status Ringkas (Jam & Tanggal Live + Timer + Counter To-Do + 3 Aksi Cepat) -->
+        <div class="notch-hub-strip">
+          <span id="notch-strip-clock" class="notch-strip-pill notch-strip-pill--clock">00:00 • Hari Ini</span>
+          <span id="notch-strip-timer" class="notch-strip-pill notch-strip-pill--timer hidden">⏱ 25:00</span>
+          <span id="notch-strip-todos" class="notch-strip-pill notch-strip-pill--todos hidden">0 To-Do</span>
+          <div class="notch-header-actions">
+            <button id="notch-act-vault" type="button" class="notch-hdr-btn" title="Brankas Akun (Ctrl+Alt+V)" aria-label="Brankas Akun">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            </button>
+            <button id="notch-act-mailbox" type="button" class="notch-hdr-btn" title="Kotak Kritik & Saran" aria-label="Kotak Kritik dan Saran">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+              <span id="notch-mailbox-dot" class="notch-hdr-dot hidden"></span>
+            </button>
+            <button id="notch-act-settings" type="button" class="notch-hdr-btn" title="Pengaturan Pegboard" aria-label="Pengaturan">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+            <button id="notch-hub-close" type="button" class="notch-hub-close" title="Tutup (Esc)" aria-label="Tutup">×</button>
+          </div>
+        </div>
+
+        <!-- Tab Switcher Ringkas (Pindah view tanpa membuat Notch memanjang) -->
+        <div class="notch-tab-bar" role="tablist" aria-label="Tampilan Living Notch">
+          <button type="button" class="notch-tab-btn active" data-notch-tab="home" role="tab" aria-selected="true">Utama</button>
+          <button type="button" class="notch-tab-btn" data-notch-tab="tasks" role="tab" aria-selected="false">Tugas <span id="notch-tab-tasks-cnt" class="notch-tab-cnt hidden">0</span></button>
+          <button type="button" class="notch-tab-btn" data-notch-tab="focus" role="tab" aria-selected="false">Fokus</button>
+        </div>
+
+        <!-- TAB 1: UTAMA (Musik + Quick Add To-Do + Next Agenda) -->
+        <div id="notch-pane-home" class="notch-hub-body notch-pane">
+          <!-- Now Playing Row -->
+          <div class="notch-section notch-music-row">
+            <div id="notch-music-art" class="notch-music-art" aria-hidden="true">
+              <svg class="notch-svg-vinyl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="9.5"/>
+                <circle cx="12" cy="12" r="5.5" stroke-opacity="0.45"/>
+                <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+              </svg>
+            </div>
+            <div class="notch-music-meta">
+              <div id="notch-music-title" class="notch-music-title">Tidak ada musik</div>
+              <div id="notch-music-artist" class="notch-music-artist">Putar di YouTube Music / Spotify</div>
+            </div>
+            <div class="notch-music-controls">
+              <button id="notch-btn-prev" type="button" class="notch-ctrl-btn" title="Sebelumnya" aria-label="Lagu sebelumnya">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+              </button>
+              <button id="notch-btn-play" type="button" class="notch-ctrl-btn notch-ctrl-btn--play" title="Putar / Jeda" aria-label="Putar atau Jeda">▶</button>
+              <button id="notch-btn-next" type="button" class="notch-ctrl-btn" title="Berikutnya" aria-label="Lagu berikutnya">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Add To-Do -->
+          <form id="notch-quick-todo-form" class="notch-section notch-todo-form" autocomplete="off">
+            <span class="notch-svg-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </span>
+            <input id="notch-todo-input" class="notch-todo-input" type="text" maxlength="160" placeholder="Tambah To-Do cepat... (Enter)" />
+            <button type="submit" class="notch-todo-submit">Tambah</button>
+          </form>
+
+          <!-- Next Agenda / Today's Note (Compact 1-baris saat kosong) -->
+          <div id="notch-agenda-row" class="notch-section notch-agenda-row">
+            <span class="notch-svg-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4.5" width="18" height="16.5" rx="3"/>
+                <path d="M8 2.5v4M16 2.5v4M3 9.5h18"/>
+              </svg>
+            </span>
+            <div class="notch-agenda-meta">
+              <div id="notch-agenda-title" class="notch-agenda-title">Tidak ada agenda mendatang hari ini</div>
+              <div id="notch-agenda-sub" class="notch-agenda-sub hidden"></div>
+            </div>
+            <button id="notch-agenda-meet" type="button" class="notch-meet-btn hidden">Meet</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: TUGAS (Checklist 4-5 To-Do teratas langsung dari Notch) -->
+        <div id="notch-pane-tasks" class="notch-hub-body notch-pane hidden">
+          <div id="notch-tasks-list" class="notch-tasks-list">
+            <div class="notch-empty-msg">Semua tugas selesai!</div>
+          </div>
+        </div>
+
+        <!-- TAB 3: FOKUS (Timer Pomodoro & Alarm Flip Clock langsung dari Notch) -->
+        <div id="notch-pane-focus" class="notch-hub-body notch-pane hidden">
+          <div class="notch-section notch-focus-head">
+            <div class="notch-focus-clock-wrap">
+              <div id="notch-focus-time" class="notch-focus-time">Siap Fokus</div>
+              <div id="notch-focus-label" class="notch-focus-label">Pilih durasi Pomodoro di bawah</div>
+            </div>
+            <button id="notch-focus-stop" type="button" class="notch-focus-stop hidden">Hentikan</button>
+          </div>
+          <div class="notch-focus-presets" id="notch-focus-presets">
+            <button type="button" class="notch-preset-btn" data-mins="5">5m</button>
+            <button type="button" class="notch-preset-btn" data-mins="15">15m</button>
+            <button type="button" class="notch-preset-btn" data-mins="25">25m Fokus</button>
+            <button type="button" class="notch-preset-btn" data-mins="45">45m</button>
+          </div>
+          <div id="notch-focus-alarms" class="notch-focus-alarms">Tidak ada alarm aktif</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Panduan Cepat & Shortcut (Offline Quick Guide) -->
+  <div id="guide-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div class="modal-card guide-modal-card">
+      <header class="modal-header">
+        <h2 id="guide-modal-title">📖 Panduan Cepat Pegboard Desktop</h2>
+        <button id="guide-close" type="button" class="icon-btn" aria-label="Tutup Panduan">×</button>
+      </header>
+      <div class="modal-body guide-modal-body">
+        <div class="guide-grid">
+          <section class="guide-card">
+            <h3>📌 Tata Papan &amp; Dekorasi</h3>
+            <ul>
+              <li><strong>Drag Widget:</strong> Geser papan To-Do, Kalender, Audio, App Dock, dan Rak Kayu langsung di wallpaper.</li>
+              <li><strong>+ Alat &amp; 🗑 Bin:</strong> Tambah widget/dekorasi di kanan bawah; item terhapus bisa dipulihkan dari Bin.</li>
+              <li><strong>6 Tema:</strong> Ganti tema (termasuk <em>Midnight Dark</em>) kapan saja di <em>⚙ Pengaturan</em>.</li>
+            </ul>
+          </section>
+
+          <section class="guide-card">
+            <h3>✅ To-Do, Prioritas &amp; Sub-Tugas</h3>
+            <ul>
+              <li><strong>Prioritas &amp; Urutan:</strong> Pilih <code>▲</code> Tinggi, <code>=</code> Sedang, <code>▼</code> Rendah lalu klik <code>↕ Manual / Prioritas / Tenggat</code> di header.</li>
+              <li><strong>Sub-Tugas:</strong> Klik <code>✎</code> pada tugas → tambah sub-tugas. Klik baris tugas untuk buka/tutup accordion; klik kotak centang untuk selesai.</li>
+              <li><strong>Reminder Jam:</strong> Otomatis memunculkan alert <em>always-on-top</em> lengkap dengan tombol <code>✓ Selesai</code> &amp; <code>💤 5m</code>.</li>
+            </ul>
+          </section>
+
+          <section class="guide-card">
+            <h3>✨ Living Dynamic Notch</h3>
+            <ul>
+              <li><strong>Hover Tepi Atas Tengah:</strong> Buka kontrol cepat 3 Tab (<em>Utama</em>, <em>Tugas</em>, <em>Fokus</em>) tanpa minimize aplikasi.</li>
+              <li><strong>Glanceable Idle:</strong> Otomatis menampilkan Timer, Meeting ≤15m, Equalizer Lagu, atau Jam + jumlah To-Do.</li>
+              <li><strong>Otomatis Sembunyi:</strong> Hilang otomatis saat melihat Desktop atau menonton video Fullscreen.</li>
+            </ul>
+          </section>
+
+          <section class="guide-card">
+            <h3>⌨️ Shortcut, Kalender &amp; Tim</h3>
+            <ul>
+              <li><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>V</kbd> — Buka cepat <strong>Brankas Password</strong> (AES-256-GCM, auto-clear 30 detik).</li>
+              <li><strong>Kalender:</strong> Klik <code>+ Catatan</code> untuk catatan tanggal bertanda lingkaran spidol; hubungkan Google untuk tombol <em>Meet</em> &amp; alert H-5m.</li>
+              <li><strong>Kotak Saran (✉️):</strong> Kirim ide/bug tim &amp; dapatkan notifikasi 🎉 saat ide Anda dirilis.</li>
+            </ul>
+          </section>
+        </div>
+      </div>
+      <footer class="modal-footer">
+        <button id="guide-spawn-book-btn" type="button" class="btn-secondary">📚 Taruh Buku Panduan di Rak</button>
+        <button id="guide-done-btn" type="button" class="btn-primary">Mengerti</button>
+      </footer>
     </div>
   </div>
 
@@ -950,6 +1213,7 @@
     <form id="wb-inline-add-bar" class="wb-inline-add-bar" autocomplete="off">
       <div class="wb-inline-add-row">
         <input id="wb-inline-add-text" type="text" class="wb-add-input" placeholder="+ Tambah to-do... (Enter untuk simpan)" maxlength="160" />
+        <button id="wb-inline-prio-btn" type="button" class="wb-inline-due-btn wb-inline-prio-btn" data-prio="" title="Prioritas: Normal (klik untuk ubah)">•</button>
         <button id="wb-inline-due-toggle" type="button" class="wb-inline-due-btn" title="Tambah tenggat waktu (opsional)">🕒</button>
         <button type="submit" class="wb-add-btn">Tambah</button>
       </div>

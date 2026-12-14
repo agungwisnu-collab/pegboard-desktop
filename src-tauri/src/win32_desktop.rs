@@ -21,15 +21,16 @@ mod imp {
         DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, FindWindowExW, FindWindowW, GetSystemMetrics, GetWindowLongPtrW,
+        EnumWindows, FindWindowExW, FindWindowW, GetClassNameW, GetForegroundWindow,
+        GetSystemMetrics, GetWindowLongPtrW, GetWindowRect, IsIconic, IsWindowVisible,
         SendMessageTimeoutW, SetForegroundWindow, SetParent, SetWindowLongPtrW, SetWindowPos,
         ShowWindow, SystemParametersInfoW, GWL_EXSTYLE, GWL_STYLE, HWND_NOTOPMOST, HWND_TOP,
         HWND_TOPMOST, SMTO_NORMAL, SM_CXSCREEN, SM_CYSCREEN, SPI_GETWORKAREA, SWP_FRAMECHANGED,
         SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_HIDE, SW_SHOW, WS_BORDER,
         WS_CAPTION, WS_CHILD, WS_DLGFRAME, WS_EX_APPWINDOW, WS_EX_CLIENTEDGE,
-        WS_EX_DLGMODALFRAME, WS_EX_NOACTIVATE, WS_EX_STATICEDGE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
-        WS_EX_WINDOWEDGE, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
-        WS_VISIBLE,
+        WS_EX_DLGMODALFRAME, WS_EX_NOACTIVATE, WS_EX_STATICEDGE, WS_EX_TOOLWINDOW,
+        WS_EX_TOPMOST, WS_EX_WINDOWEDGE, WS_MAXIMIZEBOX, WS_MINIMIZEBOX,
+        WS_POPUP, WS_SYSMENU, WS_THICKFRAME, WS_VISIBLE,
     };
 
     unsafe fn disable_dwm_border(hwnd: HWND) {
@@ -290,6 +291,143 @@ mod imp {
         Ok(())
     }
 
+    /// Tampilkan jendela overlay hanya seukuran pita kecil di tengah atas layar (tidak memblokir area layar lain)
+    pub fn show_overlay_top_band(hwnd_raw: isize, width_px: i32, height_px: i32) -> Result<(), String> {
+        let hwnd = hwnd_raw as HWND;
+        if hwnd.is_null() {
+            return Err("HWND overlay tidak valid".into());
+        }
+        unsafe {
+            let (screen_w, _) = screen_size();
+            let w = width_px.max(60).min(screen_w.max(60));
+            let h = height_px.max(10);
+            let x = ((screen_w - w) / 2).max(0);
+            let ex_style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            let clean_ex = (ex_style
+                & !((WS_EX_APPWINDOW
+                    | WS_EX_NOACTIVATE
+                    | WS_EX_WINDOWEDGE
+                    | WS_EX_CLIENTEDGE
+                    | WS_EX_DLGMODALFRAME
+                    | WS_EX_STATICEDGE) as isize))
+                | ((WS_EX_TOOLWINDOW | WS_EX_TOPMOST) as isize);
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, clean_ex);
+
+            SetWindowPos(
+                hwnd,
+                HWND_TOPMOST,
+                x,
+                0,
+                w,
+                h,
+                SWP_NOACTIVATE | SWP_SHOWWINDOW,
+            );
+            disable_dwm_border(hwnd);
+        }
+        Ok(())
+    }
+
+    /// Deteksi apakah jendela depan sedang Fullscreen sejati (HTML5 video fullscreen Chrome/Edge/Firefox, F11, VLC, game)
+    pub fn is_foreground_fullscreen(overlay_hwnd_raw: isize, main_hwnd_raw: isize) -> bool {
+        unsafe {
+            let fg = GetForegroundWindow();
+            if fg.is_null() || fg == (overlay_hwnd_raw as HWND) || fg == (main_hwnd_raw as HWND) {
+                return false;
+            }
+            if IsWindowVisible(fg) == 0 || IsIconic(fg) != 0 {
+                return false;
+            }
+            let mut buf = [0u16; 128];
+            let len = GetClassNameW(fg, buf.as_mut_ptr(), buf.len() as i32);
+            if len > 0 {
+                let class_name = String::from_utf16_lossy(&buf[..len as usize]);
+                if matches!(
+                    class_name.as_str(),
+                    "Progman"
+                        | "WorkerW"
+                        | "Shell_TrayWnd"
+                        | "Shell_SecondaryTrayWnd"
+                        | "NotifyIconOverflowWindow"
+                ) {
+                    return false;
+                }
+            }
+            let (screen_w, screen_h) = screen_size();
+            let mut rect = RECT {
+                left: 0,
+                top: 0,
+                right: 0,
+                bottom: 0,
+            };
+            if GetWindowRect(fg, &mut rect) != 0 && screen_w > 0 && screen_h > 0 {
+                // HTML5 <video> fullscreen & F11 di Chrome/Edge/Firefox selalu pas (0,0)-(screen_w,screen_h) tanpa overhang -8px
+                let exact_screen = rect.left == 0
+                    && rect.top == 0
+                    && rect.right == screen_w
+                    && rect.bottom == screen_h;
+                let covers_screen = rect.left <= 0
+                    && rect.top <= 0
+                    && rect.right >= screen_w
+                    && rect.bottom >= screen_h;
+                if exact_screen {
+                    return true;
+                }
+                if covers_screen {
+                    let style = GetWindowLongPtrW(fg, GWL_STYLE) as u32;
+                    let has_caption = (style & WS_CAPTION) == WS_CAPTION;
+                    let insets = get_taskbar_insets();
+                    let taskbar_visible =
+                        insets.bottom > 0 || insets.top > 0 || insets.left > 0 || insets.right > 0;
+                    if !has_caption || taskbar_visible {
+                        return true;
+                    }
+                }
+            }
+            false
+        }
+    }
+
+    /// Deteksi apakah Living Notch perlu tampil (mode Otomatis):
+    /// - Sembunyi saat user melihat Desktop (Progman / WorkerW / Shell_TrayWnd) atau tidak ada window aktif
+    /// - Sembunyi saat aplikasi depan sedang Fullscreen sejati (YouTube/Anime video fullscreen, F11, presentasi, game)
+    /// - Tampil saat ada aplikasi biasa aktif di depan (Chrome, VS Code, Word, dll.)
+    pub fn should_show_notch_for_foreground(overlay_hwnd_raw: isize, main_hwnd_raw: isize) -> bool {
+        unsafe {
+            let fg = GetForegroundWindow();
+            if fg.is_null() {
+                return false;
+            }
+            if fg == (overlay_hwnd_raw as HWND) {
+                return true;
+            }
+            if fg == (main_hwnd_raw as HWND) {
+                return false;
+            }
+            if IsWindowVisible(fg) == 0 || IsIconic(fg) != 0 {
+                return false;
+            }
+            let mut buf = [0u16; 128];
+            let len = GetClassNameW(fg, buf.as_mut_ptr(), buf.len() as i32);
+            if len > 0 {
+                let class_name = String::from_utf16_lossy(&buf[..len as usize]);
+                if matches!(
+                    class_name.as_str(),
+                    "Progman"
+                        | "WorkerW"
+                        | "Shell_TrayWnd"
+                        | "Shell_SecondaryTrayWnd"
+                        | "NotifyIconOverflowWindow"
+                ) {
+                    return false;
+                }
+            }
+            if is_foreground_fullscreen(overlay_hwnd_raw, main_hwnd_raw) {
+                return false;
+            }
+            true
+        }
+    }
+
     pub fn hide_overlay_window(hwnd_raw: isize) -> Result<(), String> {
         let hwnd = hwnd_raw as HWND;
         if hwnd.is_null() {
@@ -327,12 +465,25 @@ mod imp {
         Ok(())
     }
 
+    pub fn show_overlay_top_band(_hwnd_raw: isize, _width_px: i32, _height_px: i32) -> Result<(), String> {
+        Ok(())
+    }
+
+    pub fn is_foreground_fullscreen(_overlay_hwnd_raw: isize, _main_hwnd_raw: isize) -> bool {
+        false
+    }
+
+    pub fn should_show_notch_for_foreground(_overlay_hwnd_raw: isize, _main_hwnd_raw: isize) -> bool {
+        true
+    }
+
     pub fn hide_overlay_window(_hwnd_raw: isize) -> Result<(), String> {
         Ok(())
     }
 }
 
 pub use imp::{
-    get_taskbar_insets, hide_overlay_window, pin_to_desktop, set_desktop_icons_visible,
+    get_taskbar_insets, hide_overlay_window, is_foreground_fullscreen, pin_to_desktop,
+    set_desktop_icons_visible, should_show_notch_for_foreground, show_overlay_top_band,
     show_overlay_window,
 };

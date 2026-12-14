@@ -16,6 +16,10 @@ use tauri::{AppHandle, Emitter, Manager, State};
 pub struct AppModeState {
     pub overlay_open: Mutex<bool>,
     pub icons_hidden: Mutex<bool>,
+    pub living_notch_enabled: Mutex<bool>,
+    pub living_notch_visibility: Mutex<String>, // "auto" | "always" | "off"
+    pub notch_idle_tall: Mutex<bool>,
+    pub notch_fg_visible: Mutex<bool>,
 }
 
 fn get_window_hwnd(app: &AppHandle, label: &str) -> Result<isize, String> {
@@ -37,14 +41,32 @@ fn pin_main_wallpaper(app: &AppHandle) -> Result<String, String> {
     Ok(info)
 }
 
+fn overlay_scale(app: &AppHandle) -> f64 {
+    app.get_webview_window("overlay")
+        .and_then(|w| w.scale_factor().ok())
+        .filter(|s| s.is_finite() && *s >= 1.0)
+        .unwrap_or(1.0)
+}
+
 fn show_overlay(app: &AppHandle, action: serde_json::Value) -> Result<(), String> {
     // Pause mouse hook saat overlay aktif agar overlay menerima input mouse & keyboard penuh
     win32_mouse_hook::set_hook_enabled(false);
+    let is_notch_hub = action.get("kind").and_then(|v| v.as_str()) == Some("notch-hub");
     let hwnd = get_window_hwnd(app, "overlay")?;
-    win32_desktop::show_overlay_window(hwnd)?;
-    if let Some(win) = app.get_webview_window("overlay") {
-        let _ = win.set_focus();
+
+    if is_notch_hub {
+        // Hanya buka area kecil di tengah atas (476×285 CSS px) sehingga seluruh sisa layar tetap 100% bisa diklik!
+        let scale = overlay_scale(app);
+        let w = (476.0 * scale).round() as i32;
+        let h = (285.0 * scale).round() as i32;
+        win32_desktop::show_overlay_top_band(hwnd, w, h)?;
+    } else {
+        win32_desktop::show_overlay_window(hwnd)?;
+        if let Some(win) = app.get_webview_window("overlay") {
+            let _ = win.set_focus();
+        }
     }
+
     if let Some(state) = app.try_state::<AppModeState>() {
         if let Ok(mut guard) = state.overlay_open.lock() {
             *guard = true;
@@ -54,15 +76,52 @@ fn show_overlay(app: &AppHandle, action: serde_json::Value) -> Result<(), String
     Ok(())
 }
 
-fn hide_overlay(app: &AppHandle) -> Result<(), String> {
-    if let Ok(hwnd) = get_window_hwnd(app, "overlay") {
-        let _ = win32_desktop::hide_overlay_window(hwnd);
+fn apply_idle_notch_window(app: &AppHandle, emit_idle: bool) {
+    let Some(state) = app.try_state::<AppModeState>() else {
+        return;
+    };
+    let is_overlay_open = state.overlay_open.lock().map(|g| *g).unwrap_or(false);
+    if is_overlay_open {
+        return;
     }
+    let vis = state
+        .living_notch_visibility
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_else(|_| "auto".to_string());
+    let fg_vis = state.notch_fg_visible.lock().map(|g| *g).unwrap_or(true);
+    let tall = state.notch_idle_tall.lock().map(|g| *g).unwrap_or(false);
+
+    let should_show = match vis.as_str() {
+        "off" => false,
+        "always" => fg_vis, // tetap sembunyi saat video/game fullscreen sejati!
+        _ => fg_vis,
+    };
+
+    win32_mouse_hook::set_living_notch_enabled(should_show);
+    if let Ok(hwnd) = get_window_hwnd(app, "overlay") {
+        if should_show {
+            let scale = overlay_scale(app);
+            let w = (476.0 * scale).round() as i32;
+            let h_css = if tall { 28.0 } else { 14.0 };
+            let h = (h_css * scale).round() as i32;
+            let _ = win32_desktop::show_overlay_top_band(hwnd, w, h);
+            if emit_idle {
+                let _ = app.emit_to("overlay", "living-notch-idle", true);
+            }
+        } else {
+            let _ = win32_desktop::hide_overlay_window(hwnd);
+        }
+    }
+}
+
+fn hide_overlay(app: &AppHandle) -> Result<(), String> {
     if let Some(state) = app.try_state::<AppModeState>() {
         if let Ok(mut guard) = state.overlay_open.lock() {
             *guard = false;
         }
     }
+    apply_idle_notch_window(app, true);
     // Aktifkan kembali mouse hook untuk interaksi langsung di wallpaper
     win32_mouse_hook::set_hook_enabled(true);
     Ok(())
@@ -108,6 +167,11 @@ fn restore_and_exit(_app: &AppHandle) {
     win32_mouse_hook::set_hook_enabled(false);
     let _ = win32_desktop::set_desktop_icons_visible(true);
     std::process::exit(0);
+}
+
+#[tauri::command]
+fn get_app_version(app: AppHandle) -> String {
+    app.package_info().version.to_string()
 }
 
 #[tauri::command]
@@ -328,6 +392,54 @@ async fn install_app_update(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn set_living_notch_enabled(app: AppHandle, enabled: bool) {
+    let vis = if enabled { "auto" } else { "off" }.to_string();
+    set_living_notch_config(app, vis, None);
+}
+
+#[tauri::command]
+fn set_living_notch_config(app: AppHandle, visibility: String, idle_tall: Option<bool>) {
+    let norm_vis = match visibility.as_str() {
+        "always" => "always",
+        "off" => "off",
+        _ => "auto",
+    };
+    let enabled = norm_vis != "off";
+    if let Some(state) = app.try_state::<AppModeState>() {
+        if let Ok(mut guard) = state.living_notch_enabled.lock() {
+            *guard = enabled;
+        }
+        if let Ok(mut guard) = state.living_notch_visibility.lock() {
+            *guard = norm_vis.to_string();
+        }
+        if let Some(t) = idle_tall {
+            if let Ok(mut guard) = state.notch_idle_tall.lock() {
+                *guard = t;
+            }
+        }
+    }
+    let _ = app.emit_to("overlay", "living-notch-enabled", enabled);
+    apply_idle_notch_window(&app, true);
+}
+
+#[tauri::command]
+fn push_living_notch_idle_state(app: AppHandle, payload: serde_json::Value, tall: bool) {
+    let mut tall_changed = false;
+    if let Some(state) = app.try_state::<AppModeState>() {
+        if let Ok(mut guard) = state.notch_idle_tall.lock() {
+            if *guard != tall {
+                *guard = tall;
+                tall_changed = true;
+            }
+        }
+    }
+    let _ = app.emit_to("overlay", "living-notch-idle-state", payload);
+    if tall_changed {
+        apply_idle_notch_window(&app, false);
+    }
+}
+
+#[tauri::command]
 fn emit_clock_action(app: AppHandle, action: serde_json::Value) -> Result<(), String> {
     app.emit_to("main", "clock-control-action", action)
         .map_err(|e| format!("Gagal kirim aksi jam: {e}"))
@@ -441,6 +553,10 @@ pub fn run() {
         .manage(AppModeState {
             overlay_open: Mutex::new(false),
             icons_hidden: Mutex::new(false),
+            living_notch_enabled: Mutex::new(true),
+            living_notch_visibility: Mutex::new("auto".to_string()),
+            notch_idle_tall: Mutex::new(false),
+            notch_fg_visible: Mutex::new(false),
         })
         .setup(|app| {
             win32_mouse_hook::start_mouse_hook(app.handle().clone());
@@ -464,6 +580,48 @@ pub fn run() {
                         if current != last {
                             last = current;
                             let _ = taskbar_handle.emit("taskbar-insets-changed", current);
+                        }
+                    }
+                })
+                .ok();
+
+            // Pantau jendela aktif (Smart Visibility): sembunyikan Living Notch di Desktop & Fullscreen, tampilkan saat ada aplikasi aktif
+            let notch_fg_handle = app.handle().clone();
+            std::thread::Builder::new()
+                .name("pegboard-notch-fg-watch".into())
+                .spawn(move || {
+                    let mut last_fg: Option<bool> = None;
+                    loop {
+                        std::thread::sleep(std::time::Duration::from_millis(350));
+                        let Some(state) = notch_fg_handle.try_state::<AppModeState>() else {
+                            continue;
+                        };
+                        let is_open = state.overlay_open.lock().map(|g| *g).unwrap_or(false);
+                        if is_open {
+                            continue;
+                        }
+                        let vis = state
+                            .living_notch_visibility
+                            .lock()
+                            .map(|g| g.clone())
+                            .unwrap_or_else(|_| "auto".to_string());
+                        if vis == "off" {
+                            last_fg = None;
+                            continue;
+                        }
+                        let ov_hwnd = get_window_hwnd(&notch_fg_handle, "overlay").unwrap_or(0);
+                        let main_hwnd = get_window_hwnd(&notch_fg_handle, "main").unwrap_or(0);
+                        let should_show = if vis == "always" {
+                            !win32_desktop::is_foreground_fullscreen(ov_hwnd, main_hwnd)
+                        } else {
+                            win32_desktop::should_show_notch_for_foreground(ov_hwnd, main_hwnd)
+                        };
+                        if last_fg != Some(should_show) {
+                            last_fg = Some(should_show);
+                            if let Ok(mut guard) = state.notch_fg_visible.lock() {
+                                *guard = should_show;
+                            }
+                            apply_idle_notch_window(&notch_fg_handle, should_show);
                         }
                     }
                 })
@@ -572,6 +730,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             board::load_board,
             board::save_board,
+            get_app_version,
             get_board_mode,
             open_overlay,
             close_overlay,
@@ -593,6 +752,9 @@ pub fn run() {
             install_app_update,
             get_autostart_enabled,
             set_autostart_enabled,
+            set_living_notch_enabled,
+            set_living_notch_config,
+            push_living_notch_idle_state,
             emit_clock_action,
             feedback_has_embedded_endpoint,
             submit_feedback,
