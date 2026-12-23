@@ -132,6 +132,11 @@
   const notchIdlePrimaryEl = document.getElementById("notch-idle-primary");
   const notchIdleSepEl = document.getElementById("notch-idle-sep");
   const notchIdleSecondaryEl = document.getElementById("notch-idle-secondary");
+  const notchIdleMicroDotsEl = document.getElementById("notch-idle-micro-dots");
+  const notchMdotMeetEl = document.getElementById("notch-mdot-meet");
+  const notchMdotHighEl = document.getElementById("notch-mdot-high");
+  const notchIdleProgressEl = document.getElementById("notch-idle-progress");
+  const notchIdleProgressFillEl = document.getElementById("notch-idle-progress-fill");
   const notchIdleReleaseDotEl = document.getElementById("notch-idle-release-dot");
   const notchActVaultBtn = document.getElementById("notch-act-vault");
   const notchActMailboxBtn = document.getElementById("notch-act-mailbox");
@@ -6930,16 +6935,48 @@
   let latestNotchIdleState = { mode: "thin", hasReleaseDot: false };
 
   function buildLivingNotchIdlePayload() {
-    const nowMs = Date.now();
+    const now = new Date();
+    const nowMs = now.getTime();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const clockText = `${hh}:${mm}`;
     const hasReleaseDot = Boolean(feedbackReleaseDotEl && !feedbackReleaseDotEl.classList.contains("hidden"));
+    const idleMode = getLivingNotchIdleMode();
     const active = [];
 
+    // Hitung statistik To-Do hari ini (progres bar + indikator tugas prioritas tinggi)
+    let totalTasks = 0;
+    let doneTasks = 0;
+    let undoneCount = 0;
+    let hasHighPriority = false;
+    if (board && Array.isArray(board.items)) {
+      for (const it of board.items) {
+        if (it.type === "whiteboard" && Array.isArray(it.tasks)) {
+          for (const t of it.tasks) {
+            if (!t) continue;
+            totalTasks++;
+            if (t.done) {
+              doneTasks++;
+            } else {
+              undoneCount++;
+              if (normalizePriority(t.priority) === "high") hasHighPriority = true;
+            }
+          }
+        }
+      }
+    }
+    const todoPct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+
     // P1: Timer / Pomodoro aktif di Flip Clock
+    let timerProgress = null;
     const clockItem = board && board.items.find((it) => it.type === "clock");
     if (clockItem && clockItem.timerEndMs && clockItem.timerEndMs > nowMs) {
-      const remSec = Math.max(0, Math.ceil((clockItem.timerEndMs - nowMs) / 1000));
+      const remMs = Math.max(0, clockItem.timerEndMs - nowMs);
+      const remSec = Math.ceil(remMs / 1000);
       const m = Math.floor(remSec / 60);
       const s = remSec % 60;
+      const totalMs = Math.max(remMs, Number(clockItem.timerTotalMs) || 25 * 60 * 1000);
+      timerProgress = { kind: "timer", pct: Math.max(2, Math.min(100, Math.round((remMs / totalMs) * 100))) };
       active.push({
         kind: "timer",
         text: `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`,
@@ -6947,15 +6984,25 @@
       });
     }
 
-    // P2: Meeting Google Calendar atau Catatan Kalender <= 15 menit lagi
+    // P2: Meeting Google Calendar atau Catatan Kalender <= 15 menit lagi + cek agenda tersisa hari ini
     let soonestMeeting = null;
-    const todayYmd = toYmd(new Date());
+    let nextTodayAgenda = null;
+    const todayYmd = toYmd(now);
     if (Array.isArray(calEvents)) {
       for (const ev of calEvents) {
         if (!ev || ev.allDay || !ev.start) continue;
         const startMs = Date.parse(ev.start);
         if (!Number.isFinite(startMs)) continue;
         const diffMs = startMs - nowMs;
+        if (diffMs > 0 && eventDateKey(ev) === todayYmd) {
+          if (!nextTodayAgenda || diffMs < nextTodayAgenda.diffMs) {
+            nextTodayAgenda = {
+              diffMs,
+              time: formatEventStartShort(ev),
+              title: ev.summary || "Meeting",
+            };
+          }
+        }
         if (diffMs > 0 && diffMs <= 15 * 60 * 1000) {
           if (!soonestMeeting || diffMs < soonestMeeting.diffMs) {
             soonestMeeting = {
@@ -6975,6 +7022,15 @@
           const startMs = Date.parse(`${todayYmd}T${note.time}:00`);
           if (!Number.isFinite(startMs)) continue;
           const diffMs = startMs - nowMs;
+          if (diffMs > 0) {
+            if (!nextTodayAgenda || diffMs < nextTodayAgenda.diffMs) {
+              nextTodayAgenda = {
+                diffMs,
+                time: note.time,
+                title: note.text || "Catatan",
+              };
+            }
+          }
           if (diffMs > 0 && diffMs <= 15 * 60 * 1000) {
             if (!soonestMeeting || diffMs < soonestMeeting.diffMs) {
               soonestMeeting = {
@@ -6991,10 +7047,11 @@
       active.push({
         kind: "meeting",
         text: `${soonestMeeting.mins}m • ${soonestMeeting.title}`,
+        soon: soonestMeeting.mins <= 5,
       });
     }
 
-    // P3: Musik sedang diputar (dengan grace 2 detik saat pause agar perpindahan lagu tidak kedip)
+    // P3: Musik sedang diputar (dengan grace 2 detik saat pause + live track progress bar)
     if (smtcState && smtcState.hasSession && smtcState.isPlaying && smtcState.title) {
       lastSmtcPlayingMs = nowMs;
     }
@@ -7003,12 +7060,23 @@
       smtcState.hasSession &&
       smtcState.title &&
       (smtcState.isPlaying || nowMs - lastSmtcPlayingMs < 2000);
+    let musicProgress = null;
     if (musicActive) {
+      const dur = Number(smtcState.durationSec) || 0;
+      if (dur > 0) {
+        const pos = getRealtimePositionSec();
+        musicProgress = { kind: "music", pct: Math.max(2, Math.min(100, Math.round((pos / dur) * 100))) };
+      }
       active.push({
         kind: "music",
         text: smtcState.title,
       });
     }
+
+    const microDots = {
+      meet: Boolean(nextTodayAgenda),
+      high: hasHighPriority,
+    };
 
     // P4: Multi-Aktif (Split 2 prioritas teratas)
     if (active.length >= 2) {
@@ -7016,46 +7084,71 @@
         mode: "split",
         primary: active[0],
         secondary: active[1],
-        hasReleaseDot,
-        tall: true,
-      };
-    }
-    if (active.length === 1) {
-      return {
-        mode: active[0].kind === "timer" ? "timer" : "single",
-        primary: active[0],
-        secondary: null,
+        progress: timerProgress || musicProgress,
+        microDots: null,
         hasReleaseDot,
         tall: true,
       };
     }
 
-    // P0: Semua nonaktif — ikuti opsi user: "thin" (Garis Tipis) atau "clock" (Jam + counter To-Do)
-    if (getLivingNotchIdleMode() === "clock") {
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, "0");
-      const mm = String(now.getMinutes()).padStart(2, "0");
-      let undoneCount = 0;
-      if (board && Array.isArray(board.items)) {
-        for (const it of board.items) {
-          if (it.type === "whiteboard" && Array.isArray(it.tasks)) {
-            undoneCount += it.tasks.filter((t) => t && !t.done).length;
-          }
-        }
+    // P1 / P2 / P3 Tunggal (khusus Musik + mode Jam/Always Show => tampilkan Jam Biasa + Musik!)
+    if (active.length === 1) {
+      const item = active[0];
+      if (item.kind === "music" && (idleMode === "clock" || getLivingNotchVisibility() === "always")) {
+        return {
+          mode: "split",
+          primary: { kind: "clock", text: clockText },
+          secondary: item,
+          progress: musicProgress,
+          microDots: null,
+          hasReleaseDot,
+          tall: true,
+        };
+      }
+      return {
+        mode: item.kind === "timer" ? "timer" : "single",
+        primary: item,
+        secondary: null,
+        progress: item.kind === "timer" ? timerProgress : item.kind === "music" ? musicProgress : null,
+        microDots: null,
+        hasReleaseDot,
+        tall: true,
+      };
+    }
+
+    // P0: Semua nonaktif — mode "clock" mendukung Smart Cycling (Jam+To-Do <-> Agenda Hari Ini tiap ~8 dtk) + Progress Bar + Micro Dots
+    if (idleMode === "clock") {
+      const todoProgress = totalTasks > 0 ? { kind: "todo", pct: todoPct } : null;
+      const cyclePhase = Math.floor(nowMs / 8000) % 2;
+
+      if (undoneCount > 0 && nextTodayAgenda && cyclePhase === 1) {
+        return {
+          mode: "single",
+          primary: { kind: "agenda", text: `${nextTodayAgenda.time} • ${nextTodayAgenda.title}` },
+          secondary: null,
+          progress: todoProgress,
+          microDots: null,
+          hasReleaseDot,
+          tall: true,
+        };
       }
       if (undoneCount > 0) {
         return {
           mode: "split",
-          primary: { kind: "clock", text: `${hh}:${mm}` },
+          primary: { kind: "clock", text: clockText },
           secondary: { kind: "todos", text: `${undoneCount} To-Do` },
+          progress: todoProgress,
+          microDots,
           hasReleaseDot,
           tall: true,
         };
       }
       return {
         mode: "clock",
-        primary: { kind: "clock", text: `${hh}:${mm}` },
+        primary: { kind: "clock", text: clockText },
         secondary: null,
+        progress: todoProgress,
+        microDots,
         hasReleaseDot,
         tall: true,
       };
@@ -7064,6 +7157,8 @@
       mode: "thin",
       primary: null,
       secondary: null,
+      progress: null,
+      microDots: null,
       hasReleaseDot,
       tall: false,
     };
@@ -7097,6 +7192,9 @@
       if (seg.urgent) el.classList.add("notch-idle-seg--urgent");
       el.innerHTML = `<span class="notch-idle-txt">⏱ ${escapeHtml(seg.text || "")}</span>`;
     } else if (seg.kind === "meeting") {
+      const dotCls = seg.soon ? "notch-idle-meet-dot notch-idle-meet-dot--soon" : "notch-idle-meet-dot";
+      el.innerHTML = `<span class="${dotCls}"></span><span class="notch-idle-txt">${escapeHtml(seg.text || "")}</span>`;
+    } else if (seg.kind === "agenda") {
       el.innerHTML = `<span class="notch-idle-meet-dot"></span><span class="notch-idle-txt">${escapeHtml(seg.text || "")}</span>`;
     } else if (seg.kind === "music") {
       el.innerHTML = `<span class="notch-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="notch-idle-txt">${escapeHtml(seg.text || "")}</span>`;
@@ -7132,6 +7230,30 @@
         const hasSec = st.mode === "split" && Boolean(st.secondary);
         if (notchIdleSepEl) notchIdleSepEl.classList.toggle("hidden", !hasSec);
         renderIdleSegmentEl(notchIdleSecondaryEl, hasSec ? st.secondary : null);
+      }
+    }
+
+    // Micro status dots (hijau = agenda hari ini, merah = ada To-Do prioritas tinggi)
+    if (notchIdleMicroDotsEl) {
+      const md = st.microDots;
+      const showMeet = Boolean(md && md.meet);
+      const showHigh = Boolean(md && md.high);
+      notchIdleMicroDotsEl.classList.toggle("hidden", !(showMeet || showHigh));
+      if (notchMdotMeetEl) notchMdotMeetEl.classList.toggle("hidden", !showMeet);
+      if (notchMdotHighEl) notchMdotHighEl.classList.toggle("hidden", !showHigh);
+    }
+
+    // Ultra-thin 2px progress bar di bibir bawah kapsul (To-Do / Musik / Timer)
+    if (notchIdleProgressEl && notchIdleProgressFillEl) {
+      const prog = st.progress;
+      const showProg = Boolean(prog && typeof prog.pct === "number" && st.mode !== "thin");
+      notchIdleProgressEl.classList.toggle("hidden", !showProg);
+      if (showProg) {
+        notchIdleProgressFillEl.style.width = `${Math.max(0, Math.min(100, prog.pct))}%`;
+        notchIdleProgressFillEl.classList.remove("is-todo", "is-music", "is-timer");
+        if (prog.kind === "music") notchIdleProgressFillEl.classList.add("is-music");
+        else if (prog.kind === "timer") notchIdleProgressFillEl.classList.add("is-timer");
+        else notchIdleProgressFillEl.classList.add("is-todo");
       }
     }
   }
@@ -7261,29 +7383,31 @@
       nextAgenda = candidates[0];
     }
 
-    // 3. Hitung jumlah To-Do yang belum selesai + ambil 5 tugas teratas (urut Prioritas)
+    // 3. Hitung jumlah To-Do yang belum selesai + kirim semua tugas belum selesai (urut Prioritas, lengkap dengan subtasks)
     let undoneTodos = 0;
     const topTasks = [];
     if (board && Array.isArray(board.items)) {
-      const allUndone = [];
       for (const it of board.items) {
         if (it.type === "whiteboard" && Array.isArray(it.tasks)) {
           const sorted = sortWhiteboardTasks(it.tasks, "priority");
           for (const t of sorted) {
             if (!t || t.done) continue;
             undoneTodos++;
-            allUndone.push({
+            const subs = Array.isArray(t.subtasks)
+              ? t.subtasks.map((s) => ({ id: s.id, text: s.text || "", done: Boolean(s.done) }))
+              : [];
+            topTasks.push({
               id: t.id,
               boardId: it.id,
               text: t.text || "",
               priority: normalizePriority(t.priority),
-              subDone: Array.isArray(t.subtasks) ? t.subtasks.filter((s) => s && s.done).length : 0,
-              subTotal: Array.isArray(t.subtasks) ? t.subtasks.length : 0,
+              subtasks: subs,
+              subDone: subs.filter((s) => s.done).length,
+              subTotal: subs.length,
             });
           }
         }
       }
-      topTasks.push(...allUndone.slice(0, 5));
     }
 
     // 4. Daftar alarm aktif Flip Clock (untuk tab Fokus)
@@ -7432,31 +7556,104 @@
       return;
     }
     for (const t of list) {
+      const wrap = document.createElement("div");
+      wrap.className = "notch-task-wrap";
+      const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
+      const hasSubs = subs.length > 0;
+
       const row = document.createElement("div");
       row.className = "notch-task-row";
-      row.title = "Klik untuk menandai selesai";
-      const prioHtml = t.priority && PRIORITY_META[t.priority]
-        ? `<span class="wb-prio-ico wb-prio-ico--${t.priority}">${PRIORITY_META[t.priority].svg}</span>`
-        : "";
-      const subHtml = t.subTotal > 0 ? `<span class="notch-task-sub">${t.subDone}/${t.subTotal}</span>` : "";
-      row.innerHTML = `
-        <span class="notch-task-chk"></span>
-        <span class="notch-task-txt">${escapeHtml(t.text || "")}</span>
-        ${subHtml}
-        ${prioHtml}
-      `;
-      row.addEventListener("click", () => {
+      row.title = hasSubs ? "Klik kotak untuk selesai • Klik teks untuk lihat sub-tugas" : "Klik untuk menandai selesai";
+
+      const chk = document.createElement("span");
+      chk.className = "notch-task-chk";
+      chk.title = "Tandai selesai";
+
+      const txt = document.createElement("span");
+      txt.className = "notch-task-txt";
+      txt.textContent = t.text || "";
+
+      row.appendChild(chk);
+      row.appendChild(txt);
+
+      let subListEl = null;
+      let subBadgeEl = null;
+      if (hasSubs) {
+        subBadgeEl = document.createElement("span");
+        subBadgeEl.className = "notch-task-sub";
+        subBadgeEl.textContent = `▸ ${t.subDone}/${t.subTotal}`;
+        row.appendChild(subBadgeEl);
+
+        subListEl = document.createElement("div");
+        subListEl.className = "notch-subtask-list hidden";
+        for (const st of subs) {
+          const sRow = document.createElement("div");
+          sRow.className = `notch-subtask-row${st.done ? " is-done" : ""}`;
+          const sChk = document.createElement("span");
+          sChk.className = "notch-subtask-chk";
+          sChk.textContent = st.done ? "✓" : "";
+          const sTxt = document.createElement("span");
+          sTxt.className = "notch-subtask-txt";
+          sTxt.textContent = st.text || "";
+          sRow.appendChild(sChk);
+          sRow.appendChild(sTxt);
+          sRow.addEventListener("click", (e) => {
+            e.stopPropagation();
+            st.done = !st.done;
+            sRow.classList.toggle("is-done", st.done);
+            sChk.textContent = st.done ? "✓" : "";
+            const doneNow = subs.filter((x) => x.done).length;
+            const isOpen = !subListEl.classList.contains("hidden");
+            if (subBadgeEl) subBadgeEl.textContent = `${isOpen ? "▾" : "▸"} ${doneNow}/${subs.length}`;
+            if (hasTauri()) {
+              window.__TAURI__.core
+                .invoke("emit_clock_action", {
+                  action: { kind: "toggle-subtask", boardId: t.boardId, taskId: t.id, subId: st.id },
+                })
+                .catch(() => {});
+            }
+          });
+          subListEl.appendChild(sRow);
+        }
+      }
+
+      if (t.priority && PRIORITY_META[t.priority]) {
+        const pSpan = document.createElement("span");
+        pSpan.className = `wb-prio-ico wb-prio-ico--${t.priority}`;
+        pSpan.innerHTML = PRIORITY_META[t.priority].svg;
+        row.appendChild(pSpan);
+      }
+
+      const markDone = () => {
         if (hasTauri()) {
           window.__TAURI__.core
             .invoke("emit_clock_action", { action: { kind: "complete-task", boardId: t.boardId, taskId: t.id } })
             .catch(() => {});
         }
-        row.style.opacity = "0.35";
-        row.style.pointerEvents = "none";
-        const chk = row.querySelector(".notch-task-chk");
-        if (chk) chk.textContent = "✓";
+        wrap.style.opacity = "0.35";
+        wrap.style.pointerEvents = "none";
+        chk.textContent = "✓";
+      };
+
+      chk.addEventListener("click", (e) => {
+        e.stopPropagation();
+        markDone();
       });
-      notchTasksListEl.appendChild(row);
+
+      row.addEventListener("click", () => {
+        if (hasSubs && subListEl) {
+          const willOpen = subListEl.classList.contains("hidden");
+          subListEl.classList.toggle("hidden", !willOpen);
+          const doneNow = subs.filter((x) => x.done).length;
+          if (subBadgeEl) subBadgeEl.textContent = `${willOpen ? "▾" : "▸"} ${doneNow}/${subs.length}`;
+        } else {
+          markDone();
+        }
+      });
+
+      wrap.appendChild(row);
+      if (subListEl) wrap.appendChild(subListEl);
+      notchTasksListEl.appendChild(wrap);
     }
   }
 
@@ -11449,9 +11646,14 @@
                 if (t) {
                   t.done = true;
                   t.doneAt = new Date().toISOString();
+                  if (Array.isArray(t.subtasks)) t.subtasks.forEach((s) => { s.done = true; });
                   renderBoard(false);
                   saveBoardData();
                   showToast(`✓ Selesai: ${t.text}`);
+                }
+              } else if (act.kind === "toggle-subtask") {
+                if (act.boardId && act.taskId && act.subId) {
+                  toggleWhiteboardSubtask(act.boardId, act.taskId, act.subId);
                 }
               } else if (act.kind === "snooze-task") {
                 const wb = board && board.items.find((it) => it.id === act.boardId && it.type === "whiteboard");
@@ -11467,7 +11669,8 @@
                 const mins = Math.max(1, Number(act.minutes) || 25);
                 const clockItem = board && board.items.find((it) => it.type === "clock");
                 if (clockItem) {
-                  clockItem.timerEndMs = Date.now() + mins * 60 * 1000;
+                  clockItem.timerTotalMs = mins * 60 * 1000;
+                  clockItem.timerEndMs = Date.now() + clockItem.timerTotalMs;
                   clockItem.timerLabel = `Fokus ${mins} mnt`;
                   saveBoardData();
                   tickFlipClocks();

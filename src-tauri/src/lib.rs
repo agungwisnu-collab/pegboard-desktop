@@ -51,14 +51,20 @@ fn overlay_scale(app: &AppHandle) -> f64 {
 fn show_overlay(app: &AppHandle, action: serde_json::Value) -> Result<(), String> {
     // Pause mouse hook saat overlay aktif agar overlay menerima input mouse & keyboard penuh
     win32_mouse_hook::set_hook_enabled(false);
-    let is_notch_hub = action.get("kind").and_then(|v| v.as_str()) == Some("notch-hub");
+    let kind = action.get("kind").and_then(|v| v.as_str()).unwrap_or("");
     let hwnd = get_window_hwnd(app, "overlay")?;
 
-    if is_notch_hub {
-        // Hanya buka area kecil di tengah atas (476×285 CSS px) sehingga seluruh sisa layar tetap 100% bisa diklik!
+    if kind == "notch-hub" {
+        // Hanya buka area kecil di tengah atas (476×300 CSS px) sehingga seluruh sisa layar tetap 100% bisa diklik!
         let scale = overlay_scale(app);
         let w = (476.0 * scale).round() as i32;
-        let h = (285.0 * scale).round() as i32;
+        let h = (300.0 * scale).round() as i32;
+        win32_desktop::show_overlay_top_band(hwnd, w, h)?;
+    } else if kind == "alert" {
+        // Pop-up Meet / Reminder / Alarm hanya menempati pita atas (620×86 CSS px) agar sisa layar tetap 100% bisa diklik!
+        let scale = overlay_scale(app);
+        let w = (620.0 * scale).round() as i32;
+        let h = (86.0 * scale).round() as i32;
         win32_desktop::show_overlay_top_band(hwnd, w, h)?;
     } else {
         win32_desktop::show_overlay_window(hwnd)?;

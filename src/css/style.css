@@ -9743,6 +9743,88 @@ body[data-theme="sketch"] .cal-add-note-btn {
   box-shadow: 0 0 5px rgba(70, 192, 125, 0.7);
 }
 
+.notch-idle-meet-dot--soon {
+  background: #f09c38;
+  box-shadow: 0 0 6px rgba(240, 156, 56, 0.85);
+  animation: notch-urgent-pulse 1.1s ease-in-out infinite;
+}
+
+.notch-idle-micro-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: 0 0 auto;
+  margin-left: 2px;
+}
+
+.notch-idle-micro-dots.hidden {
+  display: none !important;
+}
+
+.notch-micro-dot {
+  display: block;
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+}
+
+.notch-micro-dot.hidden {
+  display: none !important;
+}
+
+.notch-micro-dot--meet {
+  background: #46c07d;
+  box-shadow: 0 0 4px rgba(70, 192, 125, 0.7);
+}
+
+.notch-micro-dot--high {
+  background: #e05a3f;
+  box-shadow: 0 0 4px rgba(224, 90, 63, 0.7);
+}
+
+/* Garis progres super tipis (2px) di bibir bawah kapsul idle */
+.notch-idle-progress {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+.living-notch-backdrop[data-alert-style="pill"] .notch-idle-progress {
+  background: rgba(140, 98, 57, 0.14);
+}
+
+.notch-idle-progress.hidden,
+.living-notch-hub.is-expanded .notch-idle-progress {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.notch-idle-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #5f8c56;
+  transition: width 600ms linear, background-color 220ms ease;
+}
+
+.notch-idle-progress-fill.is-music {
+  background: var(--notch-accent);
+}
+
+.notch-idle-progress-fill.is-timer {
+  background: #e59a38;
+}
+
+.notch-idle-progress-fill.is-todo {
+  background: #5f8c56;
+}
+
 .notch-idle-release-dot {
   position: absolute;
   top: 2px;
@@ -9848,7 +9930,7 @@ body[data-theme="sketch"] .cal-add-note-btn {
 /* Expanded: Melebar mulus tetap menyatu ke tepi atas layar (0px gap) */
 .living-notch-hub.is-expanded {
   width: min(440px, 92vw);
-  max-height: 280px;
+  max-height: 294px;
   border-radius: 0 0 24px 24px;
   opacity: 1;
   box-shadow:
@@ -10813,8 +10895,78 @@ body[data-theme="midnight"] .wb-subtask-list {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  max-height: 162px;
+  max-height: 178px;
   overflow-y: auto;
+  padding-right: 3px;
+}
+
+.notch-tasks-list::-webkit-scrollbar {
+  width: 4px;
+}
+.notch-tasks-list::-webkit-scrollbar-thumb {
+  background: rgba(140, 140, 140, 0.35);
+  border-radius: 999px;
+}
+
+.notch-task-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.notch-subtask-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 2px 0 2px 18px;
+  padding: 4px 8px;
+  border-left: 2px solid rgba(160, 140, 110, 0.35);
+}
+
+.notch-subtask-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.notch-subtask-row:hover {
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.notch-subtask-row.is-done .notch-subtask-txt {
+  text-decoration: line-through;
+  opacity: 0.52;
+}
+
+.notch-subtask-chk {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  border-radius: 3.5px;
+  border: 1.5px solid currentColor;
+  opacity: 0.72;
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.notch-subtask-row.is-done .notch-subtask-chk {
+  background: #5f8c56;
+  border-color: #5f8c56;
+  color: #fff;
+  opacity: 1;
+}
+
+.notch-subtask-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .notch-task-row {
